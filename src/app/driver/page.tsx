@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { db, Driver, Truck as TruckType, Assignment, PetrolPump, Salary, User } from '@/lib/mock-db';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Truck, MapPin, Fuel, DollarSign, Route, Clock, Navigation, Zap, Calendar, CheckCircle2, Play } from "lucide-react";
+import { Truck, MapPin, Fuel, DollarSign, Route, Clock, Navigation, Zap, Calendar, CheckCircle2, Play, User as UserIcon, Phone, CreditCard } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
@@ -82,7 +82,7 @@ export default function DriverDashboard() {
         <div>
           <h2 className="text-3xl font-bold font-headline tracking-tight">Driver Hub</h2>
           <p className="text-muted-foreground">
-            {currentUser ? `Logged in as ${currentUser.name}` : "Accessing Hub"} • Global Logistics
+            {currentUser ? `Welcome back, ${currentUser.name}` : "Accessing Hub"} • Regional Sector
           </p>
         </div>
         {activeAssignment && (
@@ -107,7 +107,7 @@ export default function DriverDashboard() {
                 {activeAssignment?.status || 'Off Duty'}
               </Badge>
             </div>
-            <CardDescription className="relative z-10">Your active vehicle and destination details.</CardDescription>
+            <CardDescription className="relative z-10">Real-time mission tracking and dispatch controls.</CardDescription>
           </CardHeader>
           <CardContent className="relative z-10">
             {activeAssignment ? (
@@ -125,7 +125,7 @@ export default function DriverDashboard() {
                       <MapPin className="size-3" /> Target Destination
                     </p>
                     <p className="text-lg font-bold tracking-tight text-accent">{activeAssignment.destination}</p>
-                    <p className="text-xs text-muted-foreground">Route: Interstate High Priority</p>
+                    <p className="text-xs text-muted-foreground">Priority Route: Optimized</p>
                   </div>
                 </div>
 
@@ -135,7 +135,7 @@ export default function DriverDashboard() {
                       <Route className="size-4 text-primary" /> Route Progress
                     </span>
                     <span className="text-primary tracking-tighter">
-                      {activeAssignment.status === 'PENDING' ? '0%' : activeAssignment.status === 'IN_TRANSIT' ? '45%' : '100%'}
+                      {activeAssignment.status === 'PENDING' ? '5%' : activeAssignment.status === 'IN_TRANSIT' ? '45%' : '100%'}
                     </span>
                   </div>
                   <Progress value={activeAssignment.status === 'PENDING' ? 5 : activeAssignment.status === 'IN_TRANSIT' ? 45 : 100} className="h-3 bg-muted shadow-inner" />
@@ -169,12 +169,12 @@ export default function DriverDashboard() {
                         <AlertDialogHeader>
                           <AlertDialogTitle>Complete this mission?</AlertDialogTitle>
                           <AlertDialogDescription>
-                            This will notify the Admin that you have arrived at {activeAssignment.destination} and are now available for new tasks.
+                            This will notify the Admin that you have arrived at {activeAssignment.destination}. You will be marked as Available for new tasks.
                           </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
                           <AlertDialogCancel>Go Back</AlertDialogCancel>
-                          <AlertDialogAction onClick={() => handleUpdateStatus('COMPLETED')} className="bg-emerald-600">Confirm Completion</AlertDialogAction>
+                          <AlertDialogAction onClick={() => handleUpdateStatus('COMPLETED')} className="bg-emerald-600">Confirm Arrival</AlertDialogAction>
                         </AlertDialogFooter>
                       </AlertDialogContent>
                     </AlertDialog>
@@ -186,8 +186,8 @@ export default function DriverDashboard() {
                 <div className="inline-flex size-16 items-center justify-center rounded-full bg-muted mb-4">
                   <Truck className="size-8 text-muted-foreground" />
                 </div>
-                <h3 className="text-lg font-bold">No Active Assignment</h3>
-                <p className="text-sm text-muted-foreground">You are currently off-duty. Check in with dispatch for new routes.</p>
+                <h3 className="text-lg font-bold">Waiting for Dispatch</h3>
+                <p className="text-sm text-muted-foreground">You are currently off-duty. Please standby for new mission alerts.</p>
               </div>
             )}
           </CardContent>
@@ -196,52 +196,52 @@ export default function DriverDashboard() {
         <div className="space-y-6">
           <Card className="border-border bg-card/40 backdrop-blur shadow-lg">
             <CardHeader className="pb-3">
-              <CardTitle className="text-xs font-black uppercase tracking-[0.2em] flex items-center gap-2 text-accent">
-                <Fuel className="size-4" /> Nearby Fuel Stations
+              <CardTitle className="text-xs font-black uppercase tracking-[0.2em] flex items-center gap-2 text-primary">
+                <UserIcon className="size-4" /> Personal Credentials
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-0">
-              <div className="divide-y divide-border/50">
-                {nearbyPumps.length === 0 ? (
-                  <p className="p-4 text-xs text-muted-foreground">No stations mapped nearby.</p>
-                ) : (
-                  nearbyPumps.map((pump) => (
-                    <div key={pump.id} className="p-4 hover:bg-accent/5 transition-colors flex justify-between items-center group cursor-pointer">
-                      <div>
-                        <p className="text-sm font-bold group-hover:text-accent transition-colors">{pump.name}</p>
-                        <p className="text-[10px] text-muted-foreground font-medium uppercase">Station: {pump.latitude}, {pump.longitude}</p>
-                      </div>
-                      <div className="p-2 rounded-full bg-accent/10 text-accent opacity-0 group-hover:opacity-100 transition-all">
-                        <Navigation className="size-4" />
-                      </div>
-                    </div>
-                  ))
-                )}
+            <CardContent className="space-y-4">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-bold text-muted-foreground uppercase">License Number</span>
+                  <span className="text-xs font-mono font-bold bg-muted px-1.5 py-0.5 rounded">{driver?.licenseNumber || 'N/A'}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-bold text-muted-foreground uppercase">Contact Number</span>
+                  <span className="text-xs font-bold flex items-center gap-1">
+                    <Phone className="size-3 text-primary" /> {driver?.contactNumber || 'Not Set'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-bold text-muted-foreground uppercase">Hire Date</span>
+                  <span className="text-xs font-bold flex items-center gap-1">
+                    <Calendar className="size-3 text-primary" /> {driver?.hireDate || 'N/A'}
+                  </span>
+                </div>
               </div>
             </CardContent>
           </Card>
 
           <Card className="border-border bg-card/40 backdrop-blur shadow-lg">
             <CardHeader className="pb-3">
-              <CardTitle className="text-xs font-black uppercase tracking-[0.2em] flex items-center gap-2 text-primary">
-                <Navigation className="size-4" /> Nearby Units
+              <CardTitle className="text-xs font-black uppercase tracking-[0.2em] flex items-center gap-2 text-accent">
+                <Fuel className="size-4" /> Recommended Stations
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
               <div className="divide-y divide-border/50">
-                {nearbyTrucks.length === 0 ? (
-                  <p className="p-4 text-xs text-muted-foreground">No units in your immediate sector.</p>
+                {nearbyPumps.length === 0 ? (
+                  <p className="p-4 text-xs text-muted-foreground text-center">No approved pumps found.</p>
                 ) : (
-                  nearbyTrucks.map(truck => (
-                    <div key={truck.id} className="p-4 flex justify-between items-center">
-                      <div className="flex items-center gap-3">
-                        <div className="size-2 rounded-full bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.5)] animate-pulse" />
-                        <div>
-                          <p className="text-sm font-bold">{truck.plateNumber}</p>
-                          <p className="text-[10px] text-muted-foreground uppercase font-medium">{truck.model}</p>
-                        </div>
+                  nearbyPumps.map((pump) => (
+                    <div key={pump.id} className="p-4 hover:bg-accent/5 transition-colors flex justify-between items-center group cursor-pointer">
+                      <div>
+                        <p className="text-sm font-bold group-hover:text-accent transition-colors">{pump.name}</p>
+                        <p className="text-[10px] text-muted-foreground font-medium uppercase">{pump.latitude.toFixed(3)}, {pump.longitude.toFixed(3)}</p>
                       </div>
-                      <Badge variant="secondary" className="text-[9px] h-5 font-black uppercase tracking-tighter">In Transit</Badge>
+                      <div className="p-2 rounded-full bg-accent/10 text-accent opacity-0 group-hover:opacity-100 transition-all">
+                        <Navigation className="size-4" />
+                      </div>
                     </div>
                   ))
                 )}
@@ -256,7 +256,7 @@ export default function DriverDashboard() {
               <CardTitle className="text-lg font-headline flex items-center gap-2">
                 <DollarSign className="size-5 text-emerald-500" /> Payroll Statements
               </CardTitle>
-              <CardDescription>Review your monthly earnings and performance bonuses.</CardDescription>
+              <CardDescription>Confidential breakdown of your earnings and performance incentives.</CardDescription>
             </div>
             <Badge className="bg-emerald-500/10 text-emerald-500 border-emerald-500/20">Verified History</Badge>
           </CardHeader>
@@ -267,7 +267,7 @@ export default function DriverDashboard() {
                   <TableHead className="text-[10px] font-black uppercase tracking-widest">Statement Month</TableHead>
                   <TableHead className="text-[10px] font-black uppercase tracking-widest">Base Salary</TableHead>
                   <TableHead className="text-[10px] font-black uppercase tracking-widest">Bonus</TableHead>
-                  <TableHead className="text-right text-[10px] font-black uppercase tracking-widest">Net Total</TableHead>
+                  <TableHead className="text-right text-[10px] font-black uppercase tracking-widest">Net Payout</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -288,7 +288,7 @@ export default function DriverDashboard() {
                 {mySalaries.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={4} className="text-center py-12 text-muted-foreground italic">
-                      No payroll records available for this account.
+                      No statement history available for this account.
                     </TableCell>
                   </TableRow>
                 )}

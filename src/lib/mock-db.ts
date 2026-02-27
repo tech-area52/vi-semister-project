@@ -13,6 +13,8 @@ export interface Driver {
   id: string;
   name: string;
   licenseNumber: string;
+  contactNumber: string;
+  hireDate: string;
   status: 'ACTIVE' | 'IN_TRANSIT' | 'OFF_DUTY';
   companyId: string;
   userId: string;
@@ -77,7 +79,16 @@ export const mockUsers: User[] = [
 ];
 
 export const mockDrivers: Driver[] = [
-  { id: 'd-1', name: 'John Driver', licenseNumber: 'CDL-998877', status: 'OFF_DUTY', companyId: 'c-1', userId: 'u-driver' }
+  { 
+    id: 'd-1', 
+    name: 'John Driver', 
+    licenseNumber: 'CDL-998877', 
+    contactNumber: '+1 (555) 012-3456',
+    hireDate: '2023-05-15',
+    status: 'OFF_DUTY', 
+    companyId: 'c-1', 
+    userId: 'u-driver' 
+  }
 ];
 
 export const mockTrucks: Truck[] = [

@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Plus, Search, User as UserIcon, Loader2, Mail, CreditCard, Pencil, Trash2 } from "lucide-react";
+import { Plus, Search, User as UserIcon, Loader2, Mail, CreditCard, Pencil, Trash2, Phone, Calendar } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -18,12 +18,13 @@ export default function DriversManagementPage() {
   const [isOpen, setIsOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [drivers, setDrivers] = useState(db.drivers.getAll());
+  const [drivers, setDrivers] = useState<Driver[]>([]);
   const [editingDriver, setEditingDriver] = useState<Driver | null>(null);
   const { toast } = useToast();
 
   useEffect(() => {
     const handleUpdate = () => setDrivers(db.drivers.getAll());
+    handleUpdate();
     window.addEventListener('fleetflow_db_update', handleUpdate);
     return () => window.removeEventListener('fleetflow_db_update', handleUpdate);
   }, []);
@@ -36,6 +37,8 @@ export default function DriversManagementPage() {
     const name = formData.get('name') as string;
     const email = formData.get('email') as string;
     const licenseNumber = formData.get('licenseNumber') as string;
+    const contactNumber = formData.get('contactNumber') as string;
+    const hireDate = formData.get('hireDate') as string;
 
     const userId = 'u-' + Math.random().toString(36).substr(2, 9);
     const driverId = 'd-' + Math.random().toString(36).substr(2, 9);
@@ -52,6 +55,8 @@ export default function DriversManagementPage() {
       id: driverId,
       name,
       licenseNumber,
+      contactNumber,
+      hireDate,
       status: 'OFF_DUTY',
       companyId: 'c-1',
       userId: userId
@@ -70,9 +75,11 @@ export default function DriversManagementPage() {
     const formData = new FormData(event.currentTarget);
     const name = formData.get('name') as string;
     const licenseNumber = formData.get('licenseNumber') as string;
+    const contactNumber = formData.get('contactNumber') as string;
+    const hireDate = formData.get('hireDate') as string;
     const status = formData.get('status') as any;
 
-    db.drivers.update(editingDriver.id, { name, licenseNumber, status });
+    db.drivers.update(editingDriver.id, { name, licenseNumber, contactNumber, hireDate, status });
 
     toast({ title: "Driver Updated", description: "The driver profile has been saved." });
     setIsEditOpen(false);
@@ -119,11 +126,27 @@ export default function DriversManagementPage() {
                   <Input id="email" name="email" type="email" className="pl-9" required />
                 </div>
               </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="licenseNumber">License</Label>
+                  <div className="relative">
+                    <CreditCard className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                    <Input id="licenseNumber" name="licenseNumber" className="pl-9" required />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="contactNumber">Contact</Label>
+                  <div className="relative">
+                    <Phone className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                    <Input id="contactNumber" name="contactNumber" className="pl-9" required />
+                  </div>
+                </div>
+              </div>
               <div className="space-y-2">
-                <Label htmlFor="licenseNumber">License Number</Label>
+                <Label htmlFor="hireDate">Hire Date</Label>
                 <div className="relative">
-                  <CreditCard className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                  <Input id="licenseNumber" name="licenseNumber" className="pl-9" required />
+                  <Calendar className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                  <Input id="hireDate" name="hireDate" type="date" className="pl-9" required />
                 </div>
               </div>
               <Button type="submit" className="w-full" disabled={isLoading}>
@@ -151,6 +174,7 @@ export default function DriversManagementPage() {
               <TableRow className="border-border">
                 <TableHead>Name</TableHead>
                 <TableHead>License</TableHead>
+                <TableHead>Contact</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
@@ -158,13 +182,14 @@ export default function DriversManagementPage() {
             <TableBody>
               {drivers.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">No drivers registered yet.</TableCell>
+                  <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">No drivers registered yet.</TableCell>
                 </TableRow>
               ) : (
                 drivers.map((driver) => (
                   <TableRow key={driver.id} className="border-border hover:bg-muted/30">
                     <TableCell className="font-bold">{driver.name}</TableCell>
                     <TableCell className="font-mono text-xs">{driver.licenseNumber}</TableCell>
+                    <TableCell className="text-xs">{driver.contactNumber}</TableCell>
                     <TableCell>
                       <Badge variant="outline" className="bg-primary/10 text-primary">{driver.status}</Badge>
                     </TableCell>
@@ -211,9 +236,19 @@ export default function DriversManagementPage() {
                 <Label htmlFor="edit-name">Full Name</Label>
                 <Input id="edit-name" name="name" defaultValue={editingDriver.name} required />
               </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="edit-license">License Number</Label>
+                  <Input id="edit-license" name="licenseNumber" defaultValue={editingDriver.licenseNumber} required />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit-contact">Contact Number</Label>
+                  <Input id="edit-contact" name="contactNumber" defaultValue={editingDriver.contactNumber} required />
+                </div>
+              </div>
               <div className="space-y-2">
-                <Label htmlFor="edit-license">License Number</Label>
-                <Input id="edit-license" name="licenseNumber" defaultValue={editingDriver.licenseNumber} required />
+                <Label htmlFor="edit-hireDate">Hire Date</Label>
+                <Input id="edit-hireDate" name="hireDate" type="date" defaultValue={editingDriver.hireDate} required />
               </div>
               <div className="space-y-2">
                 <Label>Status</Label>

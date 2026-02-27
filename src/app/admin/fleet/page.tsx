@@ -1,12 +1,23 @@
+"use client";
+
+import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Plus, Search, Truck as TruckIcon, MoreVertical } from "lucide-react";
+import { Plus, Search, Truck as TruckIcon, MoreVertical, Loader2, Trash2 } from "lucide-react";
 import { mockTrucks } from "@/lib/mock-db";
 import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { createTruckAction, deleteTruckAction } from '@/app/actions/admin';
+import { useToast } from '@/hooks/use-toast';
 
 export default function FleetManagementPage() {
+  const [isOpen, setIsOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const { toast } = useToast();
+
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'AVAILABLE': return <Badge variant="outline" className="bg-emerald-500/10 text-emerald-500 border-emerald-500/20">Available</Badge>;
@@ -16,6 +27,30 @@ export default function FleetManagementPage() {
     }
   };
 
+  async function handleAddTruck(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setIsLoading(true);
+    const formData = new FormData(event.currentTarget);
+    const result = await createTruckAction(formData);
+    if (result?.error) {
+      toast({ variant: "destructive", title: "Error", description: result.error });
+    } else {
+      toast({ title: "Truck Added", description: "The truck has been added to the fleet." });
+      setIsOpen(false);
+    }
+    setIsLoading(false);
+  }
+
+  async function handleDelete(id: string) {
+    if (!confirm('Are you sure you want to remove this truck?')) return;
+    const result = await deleteTruckAction(id);
+    if (result?.error) {
+      toast({ variant: "destructive", title: "Error", description: result.error });
+    } else {
+      toast({ title: "Truck Removed" });
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -23,9 +58,38 @@ export default function FleetManagementPage() {
           <h2 className="text-3xl font-bold font-headline tracking-tight">Truck Management</h2>
           <p className="text-muted-foreground">Manage your fleet inventory and operational status.</p>
         </div>
-        <Button className="bg-primary hover:bg-primary/90">
-          <Plus className="mr-2 h-4 w-4" /> Add New Truck
-        </Button>
+
+        <Dialog open={isOpen} onOpenChange={setIsOpen}>
+          <DialogTrigger asChild>
+            <Button className="bg-primary">
+              <Plus className="mr-2 h-4 w-4" /> Add New Truck
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-[425px] bg-card border-border">
+            <DialogHeader>
+              <DialogTitle className="font-headline">Add New Truck</DialogTitle>
+              <DialogDescription>Enter truck specifications to register in the fleet.</DialogDescription>
+            </DialogHeader>
+            <form onSubmit={handleAddTruck} className="space-y-4 pt-4">
+              <div className="space-y-2">
+                <Label htmlFor="plateNumber">Plate Number</Label>
+                <Input id="plateNumber" name="plateNumber" placeholder="TRK-001" required />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="model">Model Name</Label>
+                <Input id="model" name="model" placeholder="Volvo FH16" required />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="capacity">Capacity (Tons)</Label>
+                <Input id="capacity" name="capacity" type="number" placeholder="25" required />
+              </div>
+              <Button type="submit" className="w-full" disabled={isLoading}>
+                {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plus className="mr-2 h-4 w-4" />}
+                Add Truck
+              </Button>
+            </form>
+          </DialogContent>
+        </Dialog>
       </div>
 
       <Card className="border-border bg-card/40">
@@ -34,10 +98,7 @@ export default function FleetManagementPage() {
             <CardTitle className="text-lg font-headline">Fleet Inventory</CardTitle>
             <div className="relative w-full sm:w-72">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search plate or model..."
-                className="pl-9 bg-background/50 border-border"
-              />
+              <Input placeholder="Search plate or model..." className="pl-9 bg-background/50 border-border" />
             </div>
           </div>
         </CardHeader>
@@ -45,32 +106,38 @@ export default function FleetManagementPage() {
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent border-border">
-                <TableHead className="w-[100px]">ID</TableHead>
                 <TableHead>Plate Number</TableHead>
                 <TableHead>Model</TableHead>
+                <TableHead>Capacity</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {mockTrucks.map((truck) => (
-                <TableRow key={truck.id} className="border-border hover:bg-muted/30">
-                  <TableCell className="font-medium text-muted-foreground">{truck.id}</TableCell>
-                  <TableCell className="font-bold">{truck.plateNumber}</TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-2">
-                      <TruckIcon className="size-4 text-muted-foreground" />
-                      {truck.model}
-                    </div>
-                  </TableCell>
-                  <TableCell>{getStatusBadge(truck.status)}</TableCell>
-                  <TableCell className="text-right">
-                    <Button variant="ghost" size="icon">
-                      <MoreVertical className="h-4 w-4" />
-                    </Button>
-                  </TableCell>
+              {mockTrucks.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">No trucks in fleet.</TableCell>
                 </TableRow>
-              ))}
+              ) : (
+                mockTrucks.map((truck) => (
+                  <TableRow key={truck.id} className="border-border hover:bg-muted/30">
+                    <TableCell className="font-bold">{truck.plateNumber}</TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <TruckIcon className="size-4 text-muted-foreground" />
+                        {truck.model}
+                      </div>
+                    </TableCell>
+                    <TableCell>{truck.capacity} Tons</TableCell>
+                    <TableCell>{getStatusBadge(truck.status)}</TableCell>
+                    <TableCell className="text-right">
+                      <Button variant="ghost" size="icon" onClick={() => handleDelete(truck.id)}>
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
             </TableBody>
           </Table>
         </CardContent>

@@ -9,9 +9,7 @@ import {
   Fuel,
   Wallet,
   Settings,
-  AlertTriangle,
   LogOut,
-  ChevronRight,
   Route,
 } from "lucide-react";
 
@@ -94,7 +92,7 @@ export function AppSidebar({ user, ...props }: { user: UserPayload } & React.Com
             <SidebarMenuItem key={item.title}>
               {item.items ? (
                 <>
-                  <SidebarMenuButton tooltip={item.title} className={item.isActive ? "bg-accent/10 text-accent" : ""}>
+                  <SidebarMenuButton tooltip={item.title} className={item.items.some(si => pathname === si.url) ? "text-primary" : ""}>
                     <item.icon className="size-4" />
                     <span>{item.title}</span>
                   </SidebarMenuButton>

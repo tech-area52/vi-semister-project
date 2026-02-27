@@ -1,0 +1,148 @@
+"use client";
+
+import { useState } from 'react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Plus, Search, Route, Clock, Loader2, MapPin } from "lucide-react";
+import { mockAssignments, mockDrivers, mockTrucks } from "@/lib/mock-db";
+import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { createAssignmentAction } from '@/app/actions/admin';
+import { useToast } from '@/hooks/use-toast';
+
+export default function AssignmentsPage() {
+  const [isOpen, setIsOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const { toast } = useToast();
+
+  const availableDrivers = mockDrivers.filter(d => d.status === 'OFF_DUTY');
+  const availableTrucks = mockTrucks.filter(t => t.status === 'AVAILABLE');
+
+  async function handleAssign(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setIsLoading(true);
+    const formData = new FormData(event.currentTarget);
+    const result = await createAssignmentAction(formData);
+    if (result?.error) {
+      toast({ variant: "destructive", title: "Error", description: result.error });
+    } else {
+      toast({ title: "Assignment Created", description: "Truck successfully assigned to driver." });
+      setIsOpen(false);
+    }
+    setIsLoading(false);
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 className="text-3xl font-bold font-headline tracking-tight">Fleet Assignments</h2>
+          <p className="text-muted-foreground">Manage truck-to-driver pairings and active routes.</p>
+        </div>
+
+        <Dialog open={isOpen} onOpenChange={setIsOpen}>
+          <DialogTrigger asChild>
+            <Button className="bg-primary">
+              <Plus className="mr-2 h-4 w-4" /> New Assignment
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-[425px] bg-card border-border">
+            <DialogHeader>
+              <DialogTitle className="font-headline">Create Assignment</DialogTitle>
+              <DialogDescription>Assign an available truck and driver to a new destination.</DialogDescription>
+            </DialogHeader>
+            <form onSubmit={handleAssign} className="space-y-4 pt-4">
+              <div className="space-y-2">
+                <Label>Select Driver</Label>
+                <Select name="driverId" required>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Choose Driver" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {availableDrivers.map(d => (
+                      <SelectItem key={d.id} value={d.id}>{d.name} ({d.licenseNumber})</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>Select Truck</Label>
+                <Select name="truckId" required>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Choose Truck" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {availableTrucks.map(t => (
+                      <SelectItem key={t.id} value={t.id}>{t.plateNumber} - {t.model}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="destination">Destination</Label>
+                <Input id="destination" name="destination" placeholder="Chicago, IL" required />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="expectedEndTime">Expected Arrival</Label>
+                <Input id="expectedEndTime" name="expectedEndTime" type="datetime-local" required />
+              </div>
+              <Button type="submit" className="w-full" disabled={isLoading || availableDrivers.length === 0 || availableTrucks.length === 0}>
+                {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Route className="mr-2 h-4 w-4" />}
+                Initialize Route
+              </Button>
+            </form>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      <Card className="border-border bg-card/40">
+        <CardHeader>
+          <CardTitle className="text-lg font-headline">Active Routes</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow className="border-border">
+                <TableHead>Driver</TableHead>
+                <TableHead>Truck</TableHead>
+                <TableHead>Destination</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Started</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {mockAssignments.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">No active assignments found.</TableCell>
+                </TableRow>
+              ) : (
+                mockAssignments.map((a) => (
+                  <TableRow key={a.id} className="border-border">
+                    <TableCell className="font-bold">{mockDrivers.find(d => d.id === a.driverId)?.name}</TableCell>
+                    <TableCell className="font-mono">{mockTrucks.find(t => t.id === a.truckId)?.plateNumber}</TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-1">
+                        <MapPin className="size-3 text-accent" />
+                        {a.destination}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className="bg-primary/10 text-primary">{a.status}</Badge>
+                    </TableCell>
+                    <TableCell className="text-right text-xs text-muted-foreground">
+                      {new Date(a.startTime).toLocaleDateString()}
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

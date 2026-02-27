@@ -1,11 +1,10 @@
-
 export type Role = 'ADMIN' | 'DRIVER';
 
 export interface User {
   id: string;
   email: string;
   name: string;
-  password?: string; // Hashed password
+  password?: string;
   role: Role;
   companyId: string;
 }
@@ -24,7 +23,8 @@ export interface Truck {
   plateNumber: string;
   model: string;
   status: 'AVAILABLE' | 'ACTIVE' | 'MAINTENANCE';
-  currentLocation?: string;
+  capacity: number;
+  companyId: string;
 }
 
 export interface Assignment {
@@ -33,58 +33,101 @@ export interface Assignment {
   driverId: string;
   destination: string;
   status: 'PENDING' | 'IN_TRANSIT' | 'COMPLETED';
+  active: boolean;
   startTime: string;
   expectedEndTime: string;
+  companyId: string;
+}
+
+export interface PetrolPump {
+  id: string;
+  name: string;
+  latitude: number;
+  longitude: number;
+  companyId: string;
+}
+
+export interface Salary {
+  id: string;
+  driverId: string;
+  baseSalary: number;
+  bonus: number;
+  month: string;
+  companyId: string;
 }
 
 // In-memory mock database
-export const mockUsers: User[] = [
-  // Default Admin: password is 'password' (bcrypt hash for demo)
+export let mockUsers: User[] = [
   { 
     id: 'u1', 
     email: 'admin@fleetflow.com', 
     name: 'Main Admin', 
     role: 'ADMIN', 
     companyId: 'c1',
-    password: '$2a$10$pxHhB2C/Y.m6Z/5X1U9MReQ.f8w3Z6S8i0.0S8i0.0S8i0.0S8i0.' // This is just a placeholder
+    password: '$2a$10$pxHhB2C/Y.m6Z/5X1U9MReQ.f8w3Z6S8i0.0S8i0.0S8i0.0S8i0.' 
   }
 ];
 
-export const mockDrivers: Driver[] = [];
-
-export const mockTrucks: Truck[] = [
-  { id: 't1', plateNumber: 'TRK-001', model: 'Volvo FH16', status: 'ACTIVE', currentLocation: '34.0522,-118.2437' },
-  { id: 't2', plateNumber: 'TRK-002', model: 'Scania R500', status: 'AVAILABLE' },
-  { id: 't3', plateNumber: 'TRK-003', model: 'Mercedes Actros', status: 'MAINTENANCE' },
+export let mockDrivers: Driver[] = [];
+export let mockTrucks: Truck[] = [
+  { id: 't1', plateNumber: 'TRK-001', model: 'Volvo FH16', status: 'AVAILABLE', capacity: 25, companyId: 'c1' },
+  { id: 't2', plateNumber: 'TRK-002', model: 'Scania R500', status: 'AVAILABLE', capacity: 20, companyId: 'c1' },
+  { id: 't3', plateNumber: 'TRK-003', model: 'Mercedes Actros', status: 'MAINTENANCE', capacity: 30, companyId: 'c1' },
 ];
+export let mockAssignments: Assignment[] = [];
+export let mockPetrolPumps: PetrolPump[] = [];
+export let mockSalaries: Salary[] = [];
 
-export const mockAssignments: Assignment[] = [
-  {
-    id: 'a1',
-    truckId: 't1',
-    driverId: 'd1',
-    destination: 'San Diego, CA',
-    status: 'IN_TRANSIT',
-    startTime: new Date().toISOString(),
-    expectedEndTime: new Date(Date.now() + 8 * 3600000).toISOString()
-  }
-];
-
-// Helper functions to simulate DB operations
 export const db = {
   users: {
     find: (email: string) => mockUsers.find(u => u.email === email),
-    create: (user: User) => {
-      mockUsers.push(user);
-      return user;
-    }
+    findById: (id: string) => mockUsers.find(u => u.id === id),
+    create: (user: User) => { mockUsers.push(user); return user; },
+    delete: (id: string) => { mockUsers = mockUsers.filter(u => u.id !== id); }
   },
   drivers: {
-    create: (driver: Driver) => {
-      mockDrivers.push(driver);
-      return driver;
+    create: (driver: Driver) => { mockDrivers.push(driver); return driver; },
+    update: (id: string, data: Partial<Driver>) => {
+      const idx = mockDrivers.findIndex(d => d.id === id);
+      if (idx !== -1) mockDrivers[idx] = { ...mockDrivers[idx], ...data };
     },
+    delete: (id: string) => { mockDrivers = mockDrivers.filter(d => d.id !== id); },
     findByUserId: (userId: string) => mockDrivers.find(d => d.userId === userId),
     getAll: (companyId: string) => mockDrivers.filter(d => d.companyId === companyId)
+  },
+  trucks: {
+    create: (truck: Truck) => { mockTrucks.push(truck); return truck; },
+    update: (id: string, data: Partial<Truck>) => {
+      const idx = mockTrucks.findIndex(t => t.id === id);
+      if (idx !== -1) mockTrucks[idx] = { ...mockTrucks[idx], ...data };
+    },
+    delete: (id: string) => { mockTrucks = mockTrucks.filter(t => t.id !== id); },
+    getAll: (companyId: string) => mockTrucks.filter(t => t.companyId === companyId)
+  },
+  assignments: {
+    create: (assignment: Assignment) => { mockAssignments.push(assignment); return assignment; },
+    update: (id: string, data: Partial<Assignment>) => {
+      const idx = mockAssignments.findIndex(a => a.id === id);
+      if (idx !== -1) mockAssignments[idx] = { ...mockAssignments[idx], ...data };
+    },
+    getAll: (companyId: string) => mockAssignments.filter(a => a.companyId === companyId)
+  },
+  petrolPumps: {
+    create: (pump: PetrolPump) => { mockPetrolPumps.push(pump); return pump; },
+    update: (id: string, data: Partial<PetrolPump>) => {
+      const idx = mockPetrolPumps.findIndex(p => p.id === id);
+      if (idx !== -1) mockPetrolPumps[idx] = { ...mockPetrolPumps[idx], ...data };
+    },
+    delete: (id: string) => { mockPetrolPumps = mockPetrolPumps.filter(p => p.id !== id); },
+    getAll: (companyId: string) => mockPetrolPumps.filter(p => p.companyId === companyId)
+  },
+  salaries: {
+    create: (salary: Salary) => { mockSalaries.push(salary); return salary; },
+    update: (id: string, data: Partial<Salary>) => {
+      const idx = mockSalaries.findIndex(s => s.id === id);
+      if (idx !== -1) mockSalaries[idx] = { ...mockSalaries[idx], ...data };
+    },
+    delete: (id: string) => { mockSalaries = mockSalaries.filter(s => s.id !== id); },
+    getAll: (companyId: string) => mockSalaries.filter(s => s.companyId === companyId)
   }
 };

@@ -4,9 +4,12 @@ import { useState, useEffect } from 'react';
 import { db, Driver, Truck as TruckType, Assignment, PetrolPump, Salary, User } from '@/lib/mock-db';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Truck, MapPin, Fuel, DollarSign, Route, Clock, Navigation, Zap, Calendar } from "lucide-react";
+import { Truck, MapPin, Fuel, DollarSign, Route, Clock, Navigation, Zap, Calendar, CheckCircle2, Play } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+import { useToast } from '@/hooks/use-toast';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 
 export default function DriverDashboard() {
   const [mounted, setMounted] = useState(false);
@@ -16,47 +19,62 @@ export default function DriverDashboard() {
   const [salaries, setSalaries] = useState<Salary[]>([]);
   const [pumps, setPumps] = useState<PetrolPump[]>([]);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const { toast } = useToast();
+
+  const syncData = () => {
+    const allUsers = db.users.getAll();
+    const allDrivers = db.drivers.getAll();
+    const allTrucks = db.trucks.getAll();
+    const allAssignments = db.assignments.getAll();
+    const allSalaries = db.salaries.getAll();
+    const allPumps = db.petrolPumps.getAll();
+
+    // In this prototype, we'll assume the first driver account is the one viewing.
+    const driverAccount = allUsers.find(u => u.role === 'DRIVER');
+    
+    setCurrentUser(driverAccount || null);
+    setDrivers(allDrivers);
+    setTrucks(allTrucks);
+    setAssignments(allAssignments);
+    setSalaries(allSalaries);
+    setPumps(allPumps);
+  };
 
   useEffect(() => {
-    const syncData = () => {
-      const allUsers = db.users.getAll();
-      const allDrivers = db.drivers.getAll();
-      const allTrucks = db.trucks.getAll();
-      const allAssignments = db.assignments.getAll();
-      const allSalaries = db.salaries.getAll();
-      const allPumps = db.petrolPumps.getAll();
-
-      // Find the "current" driver for this session. 
-      // In this demo, we'll assume the first available driver account is the one viewing.
-      const driverAccount = allUsers.find(u => u.role === 'DRIVER');
-      
-      setCurrentUser(driverAccount || null);
-      setDrivers(allDrivers);
-      setTrucks(allTrucks);
-      setAssignments(allAssignments);
-      setSalaries(allSalaries);
-      setPumps(allPumps);
-    };
-    
     setMounted(true);
     syncData();
-    
     window.addEventListener('fleetflow_db_update', syncData);
     return () => window.removeEventListener('fleetflow_db_update', syncData);
   }, []);
 
   if (!mounted) return null;
 
-  // Identify the specific driver profile linked to the current user
   const driver = currentUser ? drivers.find(d => d.userId === currentUser.id) : null;
-  
-  // Find the active assignment for this specific driver
   const activeAssignment = assignments.find(a => a.driverId === driver?.id && a.status !== 'COMPLETED');
-  
   const assignedTruck = trucks.find(t => t.id === activeAssignment?.truckId);
   const mySalaries = salaries.filter(s => s.driverId === driver?.id).sort((a, b) => b.month.localeCompare(a.month));
   const nearbyPumps = pumps.slice(0, 3);
   const nearbyTrucks = trucks.filter(t => t.id !== assignedTruck?.id && t.status === 'ACTIVE').slice(0, 3);
+
+  const handleUpdateStatus = (status: 'IN_TRANSIT' | 'COMPLETED') => {
+    if (!activeAssignment || !driver) return;
+
+    db.assignments.update(activeAssignment.id, { status });
+
+    if (status === 'COMPLETED') {
+      db.drivers.update(driver.id, { status: 'OFF_DUTY' });
+      if (activeAssignment.truckId) {
+        db.trucks.update(activeAssignment.truckId, { status: 'AVAILABLE' });
+      }
+      toast({ title: "Mission Completed", description: "Truck and driver status updated to Available." });
+    } else {
+      db.drivers.update(driver.id, { status: 'IN_TRANSIT' });
+      if (activeAssignment.truckId) {
+        db.trucks.update(activeAssignment.truckId, { status: 'ACTIVE' });
+      }
+      toast({ title: "Route Started", description: "Dispatch notified of your departure." });
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -116,9 +134,11 @@ export default function DriverDashboard() {
                     <span className="flex items-center gap-2">
                       <Route className="size-4 text-primary" /> Route Progress
                     </span>
-                    <span className="text-primary tracking-tighter">72%</span>
+                    <span className="text-primary tracking-tighter">
+                      {activeAssignment.status === 'PENDING' ? '0%' : activeAssignment.status === 'IN_TRANSIT' ? '45%' : '100%'}
+                    </span>
                   </div>
-                  <Progress value={72} className="h-3 bg-muted shadow-inner" />
+                  <Progress value={activeAssignment.status === 'PENDING' ? 5 : activeAssignment.status === 'IN_TRANSIT' ? 45 : 100} className="h-3 bg-muted shadow-inner" />
                   <div className="flex justify-between text-[10px] text-muted-foreground font-bold uppercase tracking-widest pt-1">
                     <span className="flex items-center gap-1">
                       <Clock className="size-3" /> Start: {new Date(activeAssignment.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -127,6 +147,38 @@ export default function DriverDashboard() {
                       <Calendar className="size-3" /> ETA: {new Date(activeAssignment.expectedEndTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                     </span>
                   </div>
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-3 pt-4">
+                  {activeAssignment.status === 'PENDING' && (
+                    <Button 
+                      className="flex-1 bg-primary hover:bg-primary/90" 
+                      onClick={() => handleUpdateStatus('IN_TRANSIT')}
+                    >
+                      <Play className="mr-2 h-4 w-4" /> Start Route
+                    </Button>
+                  )}
+                  {activeAssignment.status === 'IN_TRANSIT' && (
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button className="flex-1 bg-emerald-600 hover:bg-emerald-700">
+                          <CheckCircle2 className="mr-2 h-4 w-4" /> Mark as Completed
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Complete this mission?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            This will notify the Admin that you have arrived at {activeAssignment.destination} and are now available for new tasks.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Go Back</AlertDialogCancel>
+                          <AlertDialogAction onClick={() => handleUpdateStatus('COMPLETED')} className="bg-emerald-600">Confirm Completion</AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  )}
                 </div>
               </div>
             ) : (
@@ -153,7 +205,7 @@ export default function DriverDashboard() {
                 {nearbyPumps.length === 0 ? (
                   <p className="p-4 text-xs text-muted-foreground">No stations mapped nearby.</p>
                 ) : (
-                  nearbyPumps.map((pump, idx) => (
+                  nearbyPumps.map((pump) => (
                     <div key={pump.id} className="p-4 hover:bg-accent/5 transition-colors flex justify-between items-center group cursor-pointer">
                       <div>
                         <p className="text-sm font-bold group-hover:text-accent transition-colors">{pump.name}</p>

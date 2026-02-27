@@ -6,7 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Plus, Route, Loader2, MapPin, Pencil, Trash2 } from "lucide-react";
-import { db, Assignment } from "@/lib/mock-db";
+import { db, Assignment, mockAssignments, mockDrivers, mockTrucks, Driver, Truck } from "@/lib/mock-db";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -15,25 +15,26 @@ import { useToast } from '@/hooks/use-toast';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 
 export default function AssignmentsPage() {
+  const [mounted, setMounted] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [mounted, setMounted] = useState(false);
-  const [assignments, setAssignments] = useState(db.assignments.getAll());
-  const [drivers, setDrivers] = useState(db.drivers.getAll());
-  const [trucks, setTrucks] = useState(db.trucks.getAll());
+  const [assignments, setAssignments] = useState<Assignment[]>(mockAssignments);
+  const [drivers, setDrivers] = useState<Driver[]>(mockDrivers);
+  const [trucks, setTrucks] = useState<Truck[]>(mockTrucks);
   const [editingAssignment, setEditingAssignment] = useState<Assignment | null>(null);
   const { toast } = useToast();
 
   useEffect(() => {
     setMounted(true);
-    const handleUpdate = () => {
+    const syncData = () => {
       setAssignments(db.assignments.getAll());
       setDrivers(db.drivers.getAll());
       setTrucks(db.trucks.getAll());
     };
-    window.addEventListener('fleetflow_db_update', handleUpdate);
-    return () => window.removeEventListener('fleetflow_db_update', handleUpdate);
+    syncData();
+    window.addEventListener('fleetflow_db_update', syncData);
+    return () => window.removeEventListener('fleetflow_db_update', syncData);
   }, []);
 
   const availableDrivers = drivers.filter(d => d.status === 'OFF_DUTY');
@@ -79,7 +80,6 @@ export default function AssignmentsPage() {
 
     db.assignments.update(editingAssignment.id, { destination, status });
 
-    // If completed, free up the driver and truck
     if (status === 'COMPLETED') {
       db.drivers.update(editingAssignment.driverId, { status: 'OFF_DUTY' });
       db.trucks.update(editingAssignment.truckId, { status: 'AVAILABLE' });
@@ -92,7 +92,6 @@ export default function AssignmentsPage() {
   }
 
   async function handleDeleteAssignment(assignment: Assignment) {
-    // Revert status before deleting if it was active
     if (assignment.status !== 'COMPLETED') {
       db.drivers.update(assignment.driverId, { status: 'OFF_DUTY' });
       db.trucks.update(assignment.truckId, { status: 'AVAILABLE' });
@@ -100,6 +99,8 @@ export default function AssignmentsPage() {
     db.assignments.delete(assignment.id);
     toast({ title: "Assignment Cancelled" });
   }
+
+  if (!mounted) return null;
 
   return (
     <div className="space-y-6">
@@ -187,8 +188,8 @@ export default function AssignmentsPage() {
               ) : (
                 assignments.map((a) => (
                   <TableRow key={a.id} className="border-border">
-                    <TableCell className="font-bold">{drivers.find(d => d.id === a.driverId)?.name}</TableCell>
-                    <TableCell className="font-mono">{trucks.find(t => t.id === a.truckId)?.plateNumber}</TableCell>
+                    <TableCell className="font-bold">{drivers.find(d => d.id === a.driverId)?.name || 'Unknown Driver'}</TableCell>
+                    <TableCell className="font-mono">{trucks.find(t => t.id === a.truckId)?.plateNumber || 'Unknown Truck'}</TableCell>
                     <TableCell>
                       <div className="flex items-center gap-1">
                         <MapPin className="size-3 text-accent" />

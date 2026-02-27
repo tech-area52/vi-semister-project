@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Plus, Fuel, Loader2, MapPin, Pencil, Trash2 } from "lucide-react";
-import { db, PetrolPump } from "@/lib/mock-db";
+import { db, PetrolPump, mockPetrolPumps } from "@/lib/mock-db";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -12,14 +12,17 @@ import { useToast } from '@/hooks/use-toast';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 
 export default function StationsPage() {
+  const [mounted, setMounted] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [stations, setStations] = useState(db.petrolPumps.getAll());
+  const [stations, setStations] = useState<PetrolPump[]>(mockPetrolPumps);
   const [editingStation, setEditingStation] = useState<PetrolPump | null>(null);
   const { toast } = useToast();
 
   useEffect(() => {
+    setMounted(true);
+    setStations(db.petrolPumps.getAll());
     const handleUpdate = () => setStations(db.petrolPumps.getAll());
     window.addEventListener('fleetflow_db_update', handleUpdate);
     return () => window.removeEventListener('fleetflow_db_update', handleUpdate);
@@ -68,6 +71,8 @@ export default function StationsPage() {
     db.petrolPumps.delete(id);
     toast({ title: "Station Removed" });
   }
+
+  if (!mounted) return null;
 
   return (
     <div className="space-y-6">

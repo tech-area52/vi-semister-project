@@ -1,20 +1,20 @@
 import { SidebarProvider, SidebarTrigger, SidebarInset } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/dashboard/app-sidebar';
 import { getSession } from '@/lib/auth';
-import { redirect } from 'next/navigation';
 import { UserNav } from '@/components/dashboard/user-nav';
 import { Separator } from '@/components/ui/separator';
+import { mockUsers } from '@/lib/mock-db';
 
 export default async function DriverLayout({ children }: { children: React.ReactNode }) {
-  const session = await getSession();
-
-  if (!session) {
-    redirect('/login');
-  }
-
-  if (session.role !== 'DRIVER') {
-    redirect('/admin/dashboard');
-  }
+  // Providing a static driver session for this layout
+  const driverUser = mockUsers.find(u => u.role === 'DRIVER');
+  const session = {
+    id: driverUser!.id,
+    email: driverUser!.email,
+    role: 'DRIVER' as const,
+    name: driverUser!.name,
+    companyId: driverUser!.companyId,
+  };
 
   return (
     <SidebarProvider>

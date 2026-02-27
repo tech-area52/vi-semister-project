@@ -1,8 +1,9 @@
+
 import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
 
-const secretKey = 'fleetflow_secret_key_change_me_in_prod';
+const secretKey = process.env.JWT_SECRET || 'fleetflow_super_secret_key_12345';
 const key = new TextEncoder().encode(secretKey);
 
 export type UserPayload = {
@@ -10,6 +11,7 @@ export type UserPayload = {
   email: string;
   role: 'ADMIN' | 'DRIVER';
   name: string;
+  companyId: string;
 };
 
 export async function encrypt(payload: UserPayload) {
@@ -32,7 +34,13 @@ export async function login(payload: UserPayload) {
   const session = await encrypt(payload);
 
   const cookieStore = await cookies();
-  cookieStore.set('session', session, { expires, httpOnly: true, secure: true });
+  cookieStore.set('session', session, { 
+    expires, 
+    httpOnly: true, 
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/' 
+  });
 }
 
 export async function logout() {
@@ -63,7 +71,9 @@ export async function updateSession(request: NextRequest) {
     value: await encrypt(parsed),
     httpOnly: true,
     expires,
-    secure: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax',
+    path: '/'
   });
   return res;
 }

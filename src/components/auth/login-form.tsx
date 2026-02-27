@@ -12,6 +12,8 @@ import { useToast } from '@/hooks/use-toast';
 
 export function LoginForm() {
   const [isLoading, setIsLoading] = useState(false);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const router = useRouter();
   const { toast } = useToast();
 
@@ -19,7 +21,10 @@ export function LoginForm() {
     event.preventDefault();
     setIsLoading(true);
 
-    const formData = new FormData(event.currentTarget);
+    const formData = new FormData();
+    formData.append('email', email);
+    formData.append('password', password);
+    
     const result = await loginAction(formData);
 
     if (result?.error) {
@@ -30,9 +35,25 @@ export function LoginForm() {
       });
       setIsLoading(false);
     } else {
+      toast({
+        title: "Login Successful",
+        description: "Redirecting to your dashboard...",
+      });
+      // Use router.push('/') to trigger middleware and proper redirection
+      router.push('/');
       router.refresh();
     }
   }
+
+  const handleDemoLogin = (type: 'ADMIN' | 'DRIVER') => {
+    if (type === 'ADMIN') {
+      setEmail('admin@fleetflow.com');
+      setPassword('password');
+    } else {
+      setEmail('driver@fleetflow.com');
+      setPassword('password');
+    }
+  };
 
   return (
     <Card className="border-border shadow-2xl bg-card/50 backdrop-blur-xl">
@@ -48,9 +69,10 @@ export function LoginForm() {
             <Label htmlFor="email">Email</Label>
             <Input
               id="email"
-              name="email"
               type="email"
               placeholder="admin@fleetflow.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               required
               className="bg-background/50 border-border focus:ring-primary"
             />
@@ -59,8 +81,9 @@ export function LoginForm() {
             <Label htmlFor="password">Password</Label>
             <Input
               id="password"
-              name="password"
               type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
               required
               className="bg-background/50 border-border focus:ring-primary"
             />
@@ -78,11 +101,7 @@ export function LoginForm() {
               variant="outline"
               size="sm"
               className="text-xs h-auto py-2"
-              onClick={() => {
-                const form = document.querySelector('form') as HTMLFormElement;
-                (form.elements.namedItem('email') as HTMLInputElement).value = 'admin@fleetflow.com';
-                (form.elements.namedItem('password') as HTMLInputElement).value = 'password';
-              }}
+              onClick={() => handleDemoLogin('ADMIN')}
             >
               <ShieldCheck className="mr-2 h-3 w-3 text-primary" /> Admin Demo
             </Button>
@@ -90,11 +109,7 @@ export function LoginForm() {
               variant="outline"
               size="sm"
               className="text-xs h-auto py-2"
-              onClick={() => {
-                const form = document.querySelector('form') as HTMLFormElement;
-                (form.elements.namedItem('email') as HTMLInputElement).value = 'driver@fleetflow.com';
-                (form.elements.namedItem('password') as HTMLInputElement).value = 'password';
-              }}
+              onClick={() => handleDemoLogin('DRIVER')}
             >
               <Truck className="mr-2 h-3 w-3 text-accent" /> Driver Demo
             </Button>

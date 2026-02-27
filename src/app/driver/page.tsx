@@ -1,7 +1,8 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
-import { db, mockAssignments, mockTrucks, mockSalaries, mockPetrolPumps } from '@/lib/mock-db';
+import { db, Driver, Truck as TruckType, Assignment, PetrolPump, Salary } from '@/lib/mock-db';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Truck, MapPin, Fuel, DollarSign, Route, Clock, Navigation, Zap, Calendar } from "lucide-react";
@@ -10,28 +11,46 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 
 export default function DriverDashboard() {
   const [mounted, setMounted] = useState(false);
+  const [drivers, setDrivers] = useState<Driver[]>([]);
+  const [trucks, setTrucks] = useState<TruckType[]>([]);
+  const [assignments, setAssignments] = useState<Assignment[]>([]);
+  const [salaries, setSalaries] = useState<Salary[]>([]);
+  const [pumps, setPumps] = useState<PetrolPump[]>([]);
   
   // Static driver session for the demo portal
   const driverUser = { id: 'u-driver', name: 'John Driver' };
 
   useEffect(() => {
+    const syncData = () => {
+      setDrivers(db.drivers.getAll());
+      setTrucks(db.trucks.getAll());
+      setAssignments(db.assignments.getAll());
+      setSalaries(db.salaries.getAll());
+      setPumps(db.petrolPumps.getAll());
+    };
+    
     setMounted(true);
+    syncData();
+    
+    window.addEventListener('fleetflow_db_update', syncData);
+    return () => window.removeEventListener('fleetflow_db_update', syncData);
   }, []);
 
-  const driver = db.drivers.findByUserId(driverUser.id);
-  const activeAssignment = mockAssignments.find(a => a.driverId === driver?.id && a.active);
-  const assignedTruck = mockTrucks.find(t => t.id === activeAssignment?.truckId);
-  const mySalaries = mockSalaries.filter(s => s.driverId === driver?.id).sort((a, b) => b.month.localeCompare(a.month));
-  const nearbyPumps = mockPetrolPumps.slice(0, 3);
-  const nearbyTrucks = mockTrucks.filter(t => t.id !== assignedTruck?.id).slice(0, 3);
+  if (!mounted) return null;
+
+  const driver = drivers.find(d => d.userId === driverUser.id);
+  const activeAssignment = assignments.find(a => a.driverId === driver?.id && a.status !== 'COMPLETED');
+  const assignedTruck = trucks.find(t => t.id === activeAssignment?.truckId);
+  const mySalaries = salaries.filter(s => s.driverId === driver?.id).sort((a, b) => b.month.localeCompare(a.month));
+  const nearbyPumps = pumps.slice(0, 3);
+  const nearbyTrucks = trucks.filter(t => t.id !== assignedTruck?.id && t.status === 'ACTIVE').slice(0, 3);
 
   return (
     <div className="space-y-6">
-      {/* Header Section */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-3xl font-bold font-headline tracking-tight">Driver Hub</h2>
-          <p className="text-muted-foreground">Logged in as {driverUser.name} • Company: Global Logistics</p>
+          <p className="text-muted-foreground">Logged in as {driverUser.name} • Global Logistics</p>
         </div>
         {activeAssignment && (
           <div className="flex items-center gap-2 px-4 py-2 rounded-lg bg-primary/10 border border-primary/20">
@@ -42,7 +61,6 @@ export default function DriverDashboard() {
       </div>
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {/* Active Assignment Card - Main Feature */}
         <Card className="lg:col-span-2 border-primary/20 bg-card/40 backdrop-blur shadow-2xl relative overflow-hidden group">
           <div className="absolute top-0 right-0 p-8 opacity-5 group-hover:opacity-10 transition-opacity">
             <Navigation className="size-48 rotate-12" />
@@ -53,7 +71,7 @@ export default function DriverDashboard() {
                 <Truck className="h-6 w-6 text-primary" /> Current Assignment
               </CardTitle>
               <Badge variant="outline" className="bg-primary/20 text-primary border-primary/30 uppercase text-[10px] font-black">
-                {activeAssignment?.status || 'Searching for Route...'}
+                {activeAssignment?.status || 'Off Duty'}
               </Badge>
             </div>
             <CardDescription className="relative z-10">Your active vehicle and destination details.</CardDescription>
@@ -66,15 +84,15 @@ export default function DriverDashboard() {
                     <p className="text-[10px] uppercase font-black text-muted-foreground mb-2 flex items-center gap-1">
                       <Zap className="size-3" /> Vehicle Information
                     </p>
-                    <p className="text-lg font-bold tracking-tight">{assignedTruck?.plateNumber}</p>
-                    <p className="text-xs text-muted-foreground">{assignedTruck?.model} • {assignedTruck?.capacity} Tons</p>
+                    <p className="text-lg font-bold tracking-tight">{assignedTruck?.plateNumber || 'ID: ' + activeAssignment.truckId}</p>
+                    <p className="text-xs text-muted-foreground">{assignedTruck?.model || 'Commercial Carrier'} • {assignedTruck?.capacity || '--'} Tons</p>
                   </div>
                   <div className="p-4 rounded-xl border border-border bg-background/50 hover:border-accent/50 transition-colors">
                     <p className="text-[10px] uppercase font-black text-muted-foreground mb-2 flex items-center gap-1">
                       <MapPin className="size-3" /> Target Destination
                     </p>
                     <p className="text-lg font-bold tracking-tight text-accent">{activeAssignment.destination}</p>
-                    <p className="text-xs text-muted-foreground">Route: Interstate 5 Corridor</p>
+                    <p className="text-xs text-muted-foreground">Route: Interstate High Priority</p>
                   </div>
                 </div>
 
@@ -83,15 +101,15 @@ export default function DriverDashboard() {
                     <span className="flex items-center gap-2">
                       <Route className="size-4 text-primary" /> Route Progress
                     </span>
-                    <span className="text-primary tracking-tighter">72.5%</span>
+                    <span className="text-primary tracking-tighter">72%</span>
                   </div>
-                  <Progress value={72.5} className="h-3 bg-muted shadow-inner" />
+                  <Progress value={72} className="h-3 bg-muted shadow-inner" />
                   <div className="flex justify-between text-[10px] text-muted-foreground font-bold uppercase tracking-widest pt-1">
                     <span className="flex items-center gap-1">
-                      <Clock className="size-3" /> Start: {mounted ? new Date(activeAssignment.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--:--'}
+                      <Clock className="size-3" /> Start: {new Date(activeAssignment.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                     </span>
                     <span className="flex items-center gap-1">
-                      <Calendar className="size-3" /> ETA: {mounted ? new Date(activeAssignment.expectedEndTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '--:--'}
+                      <Calendar className="size-3" /> ETA: {new Date(activeAssignment.expectedEndTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                     </span>
                   </div>
                 </div>
@@ -108,9 +126,7 @@ export default function DriverDashboard() {
           </CardContent>
         </Card>
 
-        {/* Right Column: Logistics Support */}
         <div className="space-y-6">
-          {/* Nearby Petrol Pumps */}
           <Card className="border-border bg-card/40 backdrop-blur shadow-lg">
             <CardHeader className="pb-3">
               <CardTitle className="text-xs font-black uppercase tracking-[0.2em] flex items-center gap-2 text-accent">
@@ -119,22 +135,25 @@ export default function DriverDashboard() {
             </CardHeader>
             <CardContent className="p-0">
               <div className="divide-y divide-border/50">
-                {nearbyPumps.map((pump, idx) => (
-                  <div key={pump.id} className="p-4 hover:bg-accent/5 transition-colors flex justify-between items-center group cursor-pointer">
-                    <div>
-                      <p className="text-sm font-bold group-hover:text-accent transition-colors">{pump.name}</p>
-                      <p className="text-[10px] text-muted-foreground font-medium uppercase">Dist: {(idx + 1) * 0.4} miles • Open 24/7</p>
+                {nearbyPumps.length === 0 ? (
+                  <p className="p-4 text-xs text-muted-foreground">No stations mapped nearby.</p>
+                ) : (
+                  nearbyPumps.map((pump, idx) => (
+                    <div key={pump.id} className="p-4 hover:bg-accent/5 transition-colors flex justify-between items-center group cursor-pointer">
+                      <div>
+                        <p className="text-sm font-bold group-hover:text-accent transition-colors">{pump.name}</p>
+                        <p className="text-[10px] text-muted-foreground font-medium uppercase">Station: {pump.latitude}, {pump.longitude}</p>
+                      </div>
+                      <div className="p-2 rounded-full bg-accent/10 text-accent opacity-0 group-hover:opacity-100 transition-all">
+                        <Navigation className="size-4" />
+                      </div>
                     </div>
-                    <div className="p-2 rounded-full bg-accent/10 text-accent opacity-0 group-hover:opacity-100 transition-all">
-                      <Navigation className="size-4" />
-                    </div>
-                  </div>
-                ))}
+                  ))
+                )}
               </div>
             </CardContent>
           </Card>
 
-          {/* Nearby Fleet - Social/Awareness */}
           <Card className="border-border bg-card/40 backdrop-blur shadow-lg">
             <CardHeader className="pb-3">
               <CardTitle className="text-xs font-black uppercase tracking-[0.2em] flex items-center gap-2 text-primary">
@@ -143,24 +162,27 @@ export default function DriverDashboard() {
             </CardHeader>
             <CardContent className="p-0">
               <div className="divide-y divide-border/50">
-                {nearbyTrucks.map(truck => (
-                  <div key={truck.id} className="p-4 flex justify-between items-center">
-                    <div className="flex items-center gap-3">
-                      <div className="size-2 rounded-full bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.5)] animate-pulse" />
-                      <div>
-                        <p className="text-sm font-bold">{truck.plateNumber}</p>
-                        <p className="text-[10px] text-muted-foreground uppercase font-medium">{truck.model}</p>
+                {nearbyTrucks.length === 0 ? (
+                  <p className="p-4 text-xs text-muted-foreground">No units in your immediate sector.</p>
+                ) : (
+                  nearbyTrucks.map(truck => (
+                    <div key={truck.id} className="p-4 flex justify-between items-center">
+                      <div className="flex items-center gap-3">
+                        <div className="size-2 rounded-full bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.5)] animate-pulse" />
+                        <div>
+                          <p className="text-sm font-bold">{truck.plateNumber}</p>
+                          <p className="text-[10px] text-muted-foreground uppercase font-medium">{truck.model}</p>
+                        </div>
                       </div>
+                      <Badge variant="secondary" className="text-[9px] h-5 font-black uppercase tracking-tighter">In Transit</Badge>
                     </div>
-                    <Badge variant="secondary" className="text-[9px] h-5 font-black uppercase tracking-tighter">In Transit</Badge>
-                  </div>
-                ))}
+                  ))
+                )}
               </div>
             </CardContent>
           </Card>
         </div>
 
-        {/* Full-width: Salary History */}
         <Card className="lg:col-span-3 border-border bg-card/40 backdrop-blur shadow-lg">
           <CardHeader className="flex flex-row items-center justify-between">
             <div>

@@ -1,10 +1,32 @@
+
+"use client";
+
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { MapComponent } from "@/components/fleet/map-component";
 import { AiRouteAssistant } from "@/components/fleet/ai-route-assistant";
-import { mockTrucks, mockAssignments } from "@/lib/mock-db";
+import { db, Truck, Assignment } from "@/lib/mock-db";
 
 export default function FleetMapPage() {
-  const activeAssignments = mockAssignments.filter(a => a.status === 'IN_TRANSIT');
+  const [mounted, setMounted] = useState(false);
+  const [trucks, setTrucks] = useState<Truck[]>([]);
+  const [assignments, setAssignments] = useState<Assignment[]>([]);
+
+  useEffect(() => {
+    const syncData = () => {
+      setTrucks(db.trucks.getAll());
+      setAssignments(db.assignments.getAll());
+    };
+    setMounted(true);
+    syncData();
+    window.addEventListener('fleetflow_db_update', syncData);
+    return () => window.removeEventListener('fleetflow_db_update', syncData);
+  }, []);
+
+  if (!mounted) return null;
+
+  const activeAssignments = assignments.filter(a => a.status === 'IN_TRANSIT' || a.status === 'PENDING');
+  const activeTrucks = trucks.filter(t => t.status === 'ACTIVE');
 
   return (
     <div className="flex flex-col h-[calc(100vh-8rem)] gap-4">
@@ -18,7 +40,7 @@ export default function FleetMapPage() {
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 flex-1 overflow-hidden">
         <Card className="lg:col-span-3 border-border shadow-xl bg-card overflow-hidden relative">
           <CardContent className="p-0 h-full">
-            <MapComponent trucks={mockTrucks} assignments={activeAssignments} />
+            <MapComponent trucks={trucks} assignments={activeAssignments} />
           </CardContent>
         </Card>
 
@@ -31,18 +53,22 @@ export default function FleetMapPage() {
              </CardHeader>
              <CardContent className="p-0">
                <div className="divide-y divide-border">
-                  {mockTrucks.filter(t => t.status === 'ACTIVE').map(truck => (
-                    <div key={truck.id} className="p-4 hover:bg-muted/50 transition-colors cursor-pointer group">
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="font-bold text-sm">{truck.plateNumber}</span>
-                        <span className="text-[10px] bg-primary/20 text-primary px-1.5 py-0.5 rounded-full font-bold uppercase">Online</span>
+                  {activeTrucks.length === 0 ? (
+                    <p className="p-4 text-xs text-muted-foreground text-center">No active units on route.</p>
+                  ) : (
+                    activeTrucks.map(truck => (
+                      <div key={truck.id} className="p-4 hover:bg-muted/50 transition-colors cursor-pointer group">
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="font-bold text-sm">{truck.plateNumber}</span>
+                          <span className="text-[10px] bg-primary/20 text-primary px-1.5 py-0.5 rounded-full font-bold uppercase">Online</span>
+                        </div>
+                        <p className="text-xs text-muted-foreground">{truck.model}</p>
+                        <div className="mt-2 text-[10px] text-accent font-bold uppercase tracking-widest opacity-0 group-hover:opacity-100 transition-opacity">
+                           Focus Unit →
+                        </div>
                       </div>
-                      <p className="text-xs text-muted-foreground">{truck.model}</p>
-                      <div className="mt-2 text-[10px] text-accent font-bold uppercase tracking-widest opacity-0 group-hover:opacity-100 transition-opacity">
-                         Focus Unit →
-                      </div>
-                    </div>
-                  ))}
+                    ))
+                  )}
                </div>
              </CardContent>
            </Card>

@@ -3,7 +3,7 @@ import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
 
-const secretKey = process.env.JWT_SECRET || 'fleetflow_super_secret_key_12345';
+const secretKey = process.env.JWT_SECRET || 'fleetflow_super_secret_key_12345_67890';
 const key = new TextEncoder().encode(secretKey);
 
 export type UserPayload = {
@@ -37,7 +37,7 @@ export async function login(payload: UserPayload) {
   cookieStore.set('session', session, { 
     expires, 
     httpOnly: true, 
-    secure: false, // Must be false for Studio development environment
+    secure: false, // Must be false for Studio dev environment
     sameSite: 'lax',
     path: '/' 
   });
@@ -58,7 +58,6 @@ export async function getSession(req?: NextRequest): Promise<UserPayload | null>
       const cookieStore = await cookies();
       sessionToken = cookieStore.get('session')?.value;
     } catch (e) {
-      // Catch errors if cookies() is called outside of request context
       return null;
     }
   }

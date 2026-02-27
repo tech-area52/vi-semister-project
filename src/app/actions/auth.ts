@@ -7,9 +7,6 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import bcrypt from 'bcryptjs';
 
-/**
- * Handle user login
- */
 export async function loginAction(formData: FormData) {
   const email = formData.get('email') as string;
   const password = formData.get('password') as string;
@@ -24,8 +21,8 @@ export async function loginAction(formData: FormData) {
     return { error: 'Invalid email or password' };
   }
 
-  // Check if password matches
   let isMatch = false;
+  // Handle both hashed and plain text (for demo) passwords
   if (user.password) {
     if (user.password.startsWith('$2')) {
       isMatch = await bcrypt.compare(password, user.password);
@@ -33,7 +30,7 @@ export async function loginAction(formData: FormData) {
       isMatch = password === user.password;
     }
   } else {
-    // Fallback for demo accounts
+    // Demo fallback
     isMatch = password === 'password';
   }
 
@@ -50,19 +47,14 @@ export async function loginAction(formData: FormData) {
     companyId: user.companyId,
   });
 
-  // Determine target path
-  const targetPath = user.role === 'ADMIN' ? '/admin/dashboard' : '/driver';
-  
-  // Revalidate to ensure server components update
+  // Revalidate to update layouts
   revalidatePath('/', 'layout');
 
-  // Use standard Next.js redirect
-  redirect(targetPath);
+  // Next.js 15 redirect in server action
+  const target = user.role === 'ADMIN' ? '/admin/dashboard' : '/driver';
+  redirect(target);
 }
 
-/**
- * Register a new Admin and their Company
- */
 export async function registerAdminAction(formData: FormData) {
   const name = formData.get('name') as string;
   const email = formData.get('email') as string;
@@ -100,15 +92,10 @@ export async function registerAdminAction(formData: FormData) {
   redirect('/admin/dashboard');
 }
 
-/**
- * Admin creates a new Driver user
- */
 export async function createDriverAction(formData: FormData) {
   try {
-    const session = await (async () => {
-      const { getSession } = await import('@/lib/auth');
-      return await getSession();
-    })();
+    const { getSession } = await import('@/lib/auth');
+    const session = await getSession();
 
     if (!session || session.role !== 'ADMIN') {
       return { error: 'Unauthorized' };

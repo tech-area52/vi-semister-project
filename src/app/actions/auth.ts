@@ -18,15 +18,24 @@ export async function loginAction(formData: FormData) {
 
   const user = db.users.find(email);
 
-  // If user exists and password is 'password' (for demo fallback) or matches hash
   if (!user) {
     return { error: 'Invalid email or password' };
   }
 
-  // Check bcrypt hash if available, otherwise fallback for initial demo users
-  const isMatch = user.password 
-    ? await bcrypt.compare(password, user.password)
-    : password === 'password';
+  // Check if password matches. 
+  // If user.password is a bcrypt hash (starts with $2), use bcrypt.compare.
+  // Otherwise, do a direct comparison for demo fallback.
+  let isMatch = false;
+  if (user.password) {
+    if (user.password.startsWith('$2')) {
+      isMatch = await bcrypt.compare(password, user.password);
+    } else {
+      isMatch = password === user.password;
+    }
+  } else {
+    // Fallback for demo users without a defined password property
+    isMatch = password === 'password';
+  }
 
   if (!isMatch) {
     return { error: 'Invalid email or password' };

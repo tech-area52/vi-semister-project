@@ -2,18 +2,28 @@ import { SidebarProvider, SidebarTrigger, SidebarInset } from '@/components/ui/s
 import { AppSidebar } from '@/components/dashboard/app-sidebar';
 import { UserNav } from '@/components/dashboard/user-nav';
 import { Separator } from '@/components/ui/separator';
-import { mockUsers } from '@/lib/mock-db';
+import { db } from '@/lib/mock-db';
 
 export default async function DriverLayout({ children }: { children: React.ReactNode }) {
-  // Providing a static driver session for this layout
-  const driverUser = mockUsers.find(u => u.role === 'DRIVER');
-  const session = {
-    id: driverUser!.id,
-    email: driverUser!.email,
+  // Providing the first driver session from the live database
+  const users = db.users.getAll();
+  const driverUser = users.find(u => u.role === 'DRIVER');
+  
+  const session = driverUser ? {
+    id: driverUser.id,
+    email: driverUser.email,
     role: 'DRIVER' as const,
-    name: driverUser!.name,
-    companyId: driverUser!.companyId,
-  };
+    name: driverUser.name,
+    companyId: driverUser.companyId,
+  } : null;
+
+  if (!session) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <p className="text-muted-foreground">No driver account found. Please create one in the Admin Portal.</p>
+      </div>
+    );
+  }
 
   return (
     <SidebarProvider>

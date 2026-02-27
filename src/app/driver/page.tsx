@@ -1,8 +1,7 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
-import { db, Driver, Truck as TruckType, Assignment, PetrolPump, Salary } from '@/lib/mock-db';
+import { db, Driver, Truck as TruckType, Assignment, PetrolPump, Salary, User } from '@/lib/mock-db';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Truck, MapPin, Fuel, DollarSign, Route, Clock, Navigation, Zap, Calendar } from "lucide-react";
@@ -16,17 +15,27 @@ export default function DriverDashboard() {
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [salaries, setSalaries] = useState<Salary[]>([]);
   const [pumps, setPumps] = useState<PetrolPump[]>([]);
-  
-  // Static driver session for the demo portal
-  const driverUser = { id: 'u-driver', name: 'John Driver' };
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
 
   useEffect(() => {
     const syncData = () => {
-      setDrivers(db.drivers.getAll());
-      setTrucks(db.trucks.getAll());
-      setAssignments(db.assignments.getAll());
-      setSalaries(db.salaries.getAll());
-      setPumps(db.petrolPumps.getAll());
+      const allUsers = db.users.getAll();
+      const allDrivers = db.drivers.getAll();
+      const allTrucks = db.trucks.getAll();
+      const allAssignments = db.assignments.getAll();
+      const allSalaries = db.salaries.getAll();
+      const allPumps = db.petrolPumps.getAll();
+
+      // Find the "current" driver for this session. 
+      // In this demo, we'll assume the first available driver account is the one viewing.
+      const driverAccount = allUsers.find(u => u.role === 'DRIVER');
+      
+      setCurrentUser(driverAccount || null);
+      setDrivers(allDrivers);
+      setTrucks(allTrucks);
+      setAssignments(allAssignments);
+      setSalaries(allSalaries);
+      setPumps(allPumps);
     };
     
     setMounted(true);
@@ -38,8 +47,12 @@ export default function DriverDashboard() {
 
   if (!mounted) return null;
 
-  const driver = drivers.find(d => d.userId === driverUser.id);
+  // Identify the specific driver profile linked to the current user
+  const driver = currentUser ? drivers.find(d => d.userId === currentUser.id) : null;
+  
+  // Find the active assignment for this specific driver
   const activeAssignment = assignments.find(a => a.driverId === driver?.id && a.status !== 'COMPLETED');
+  
   const assignedTruck = trucks.find(t => t.id === activeAssignment?.truckId);
   const mySalaries = salaries.filter(s => s.driverId === driver?.id).sort((a, b) => b.month.localeCompare(a.month));
   const nearbyPumps = pumps.slice(0, 3);
@@ -50,7 +63,9 @@ export default function DriverDashboard() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-3xl font-bold font-headline tracking-tight">Driver Hub</h2>
-          <p className="text-muted-foreground">Logged in as {driverUser.name} • Global Logistics</p>
+          <p className="text-muted-foreground">
+            {currentUser ? `Logged in as ${currentUser.name}` : "Accessing Hub"} • Global Logistics
+          </p>
         </div>
         {activeAssignment && (
           <div className="flex items-center gap-2 px-4 py-2 rounded-lg bg-primary/10 border border-primary/20">

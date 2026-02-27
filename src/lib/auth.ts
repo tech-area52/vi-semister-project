@@ -1,4 +1,4 @@
-import { mockUsers } from './mock-db';
+import { db } from './mock-db';
 
 export type UserPayload = {
   id: string;
@@ -10,18 +10,25 @@ export type UserPayload = {
 
 /**
  * Static session provider for UI components.
- * Authentication logic removed to ensure stability and direct access.
+ * Returns the first available user from the live database.
  */
 export async function getSession(): Promise<UserPayload | null> {
-  const admin = mockUsers.find(u => u.role === 'ADMIN');
-  if (!admin) return null;
+  const users = db.users.getAll();
+  const admin = users.find(u => u.role === 'ADMIN');
+  const driver = users.find(u => u.role === 'DRIVER');
+  
+  // Default to admin for admin routes, but return a driver session if that's the context
+  // In a real app, this would be determined by a JWT cookie
+  const user = admin || driver;
+
+  if (!user) return null;
   
   return {
-    id: admin.id,
-    email: admin.email,
-    role: admin.role as 'ADMIN' | 'DRIVER',
-    name: admin.name,
-    companyId: admin.companyId,
+    id: user.id,
+    email: user.email,
+    role: user.role as 'ADMIN' | 'DRIVER',
+    name: user.name,
+    companyId: user.companyId,
   };
 }
 
@@ -29,5 +36,6 @@ export async function login(payload: UserPayload) {}
 export async function logout() {}
 export async function encrypt(payload: UserPayload) { return ''; }
 export async function decrypt(input: string): Promise<UserPayload> { 
-  return await getSession() as UserPayload; 
+  const session = await getSession();
+  return session as UserPayload; 
 }

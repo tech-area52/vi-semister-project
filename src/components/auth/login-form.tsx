@@ -25,23 +25,34 @@ export function LoginForm() {
     formData.append('email', email);
     formData.append('password', password);
     
-    const result = await loginAction(formData);
+    try {
+      const result = await loginAction(formData);
 
-    if (result?.error) {
+      if (result?.error) {
+        toast({
+          variant: "destructive",
+          title: "Authentication Failed",
+          description: result.error,
+        });
+        setIsLoading(false);
+      } else if (result?.success) {
+        toast({
+          title: "Login Successful",
+          description: "Redirecting to your dashboard...",
+        });
+        
+        // Redirect directly to the dashboard based on role to avoid root-path race conditions
+        const targetPath = result.role === 'ADMIN' ? '/admin/dashboard' : '/driver';
+        router.push(targetPath);
+        router.refresh();
+      }
+    } catch (error) {
       toast({
         variant: "destructive",
-        title: "Authentication Failed",
-        description: result.error,
+        title: "Connection Error",
+        description: "Failed to connect to the login service.",
       });
       setIsLoading(false);
-    } else {
-      toast({
-        title: "Login Successful",
-        description: "Redirecting to your dashboard...",
-      });
-      // Use router.push('/') to trigger middleware and proper redirection
-      router.push('/');
-      router.refresh();
     }
   }
 
@@ -100,6 +111,7 @@ export function LoginForm() {
             <Button
               variant="outline"
               size="sm"
+              type="button"
               className="text-xs h-auto py-2"
               onClick={() => handleDemoLogin('ADMIN')}
             >
@@ -108,6 +120,7 @@ export function LoginForm() {
             <Button
               variant="outline"
               size="sm"
+              type="button"
               className="text-xs h-auto py-2"
               onClick={() => handleDemoLogin('DRIVER')}
             >

@@ -1,4 +1,3 @@
-
 "use server";
 
 import { login, logout, getSession } from '@/lib/auth';
@@ -12,6 +11,10 @@ import bcrypt from 'bcryptjs';
 export async function loginAction(formData: FormData) {
   const email = formData.get('email') as string;
   const password = formData.get('password') as string;
+
+  if (!email || !password) {
+    return { error: 'Email and password are required' };
+  }
 
   const user = db.users.find(email);
 
@@ -37,7 +40,7 @@ export async function loginAction(formData: FormData) {
     companyId: user.companyId,
   });
 
-  return { success: true };
+  return { success: true, role: user.role };
 }
 
 /**

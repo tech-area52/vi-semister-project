@@ -1,26 +1,28 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Plus, Search, Route, Clock, Loader2, MapPin } from "lucide-react";
-import { db } from "@/lib/mock-db";
+import { Plus, Route, Loader2, MapPin, Pencil, Trash2 } from "lucide-react";
+import { db, Assignment } from "@/lib/mock-db";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from '@/hooks/use-toast';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 
 export default function AssignmentsPage() {
   const [isOpen, setIsOpen] = useState(false);
+  const [isEditOpen, setIsEditOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [assignments, setAssignments] = useState(db.assignments.getAll());
   const [drivers, setDrivers] = useState(db.drivers.getAll());
   const [trucks, setTrucks] = useState(db.trucks.getAll());
+  const [editingAssignment, setEditingAssignment] = useState<Assignment | null>(null);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -66,6 +68,39 @@ export default function AssignmentsPage() {
     setIsLoading(false);
   }
 
+  async function handleEditAssignment(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editingAssignment) return;
+    setIsLoading(true);
+
+    const formData = new FormData(event.currentTarget);
+    const destination = formData.get('destination') as string;
+    const status = formData.get('status') as any;
+
+    db.assignments.update(editingAssignment.id, { destination, status });
+
+    // If completed, free up the driver and truck
+    if (status === 'COMPLETED') {
+      db.drivers.update(editingAssignment.driverId, { status: 'OFF_DUTY' });
+      db.trucks.update(editingAssignment.truckId, { status: 'AVAILABLE' });
+    }
+
+    toast({ title: "Assignment Updated" });
+    setIsEditOpen(false);
+    setIsLoading(false);
+    setEditingAssignment(null);
+  }
+
+  async function handleDeleteAssignment(assignment: Assignment) {
+    // Revert status before deleting if it was active
+    if (assignment.status !== 'COMPLETED') {
+      db.drivers.update(assignment.driverId, { status: 'OFF_DUTY' });
+      db.trucks.update(assignment.truckId, { status: 'AVAILABLE' });
+    }
+    db.assignments.delete(assignment.id);
+    toast({ title: "Assignment Cancelled" });
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -94,7 +129,7 @@ export default function AssignmentsPage() {
                   </SelectTrigger>
                   <SelectContent>
                     {availableDrivers.map(d => (
-                      <SelectItem key={d.id} value={d.id}>{d.name} ({d.licenseNumber})</SelectItem>
+                      <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -107,7 +142,7 @@ export default function AssignmentsPage() {
                   </SelectTrigger>
                   <SelectContent>
                     {availableTrucks.map(t => (
-                      <SelectItem key={t.id} value={t.id}>{t.plateNumber} - {t.model}</SelectItem>
+                      <SelectItem key={t.id} value={t.id}>{t.plateNumber}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -141,13 +176,13 @@ export default function AssignmentsPage() {
                 <TableHead>Truck</TableHead>
                 <TableHead>Destination</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead className="text-right">Started</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {assignments.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">No active assignments found.</TableCell>
+                  <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">No assignments found.</TableCell>
                 </TableRow>
               ) : (
                 assignments.map((a) => (
@@ -163,8 +198,29 @@ export default function AssignmentsPage() {
                     <TableCell>
                       <Badge variant="outline" className="bg-primary/10 text-primary">{a.status}</Badge>
                     </TableCell>
-                    <TableCell className="text-right text-xs text-muted-foreground">
-                      {mounted ? new Date(a.startTime).toLocaleDateString() : '--'}
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-2">
+                        <Button variant="ghost" size="icon" onClick={() => { setEditingAssignment(a); setIsEditOpen(true); }}>
+                          <Pencil className="h-4 w-4 text-primary" />
+                        </Button>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button variant="ghost" size="icon">
+                              <Trash2 className="h-4 w-4 text-destructive" />
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Cancel Assignment?</AlertDialogTitle>
+                              <AlertDialogDescription>This will revert the driver and truck status to Available.</AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Keep</AlertDialogCancel>
+                              <AlertDialogAction onClick={() => handleDeleteAssignment(a)} className="bg-destructive">Cancel Route</AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))
@@ -173,6 +229,38 @@ export default function AssignmentsPage() {
           </Table>
         </CardContent>
       </Card>
+
+      <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
+        <DialogContent className="sm:max-w-[425px] bg-card border-border">
+          <DialogHeader>
+            <DialogTitle className="font-headline">Update Assignment</DialogTitle>
+          </DialogHeader>
+          {editingAssignment && (
+            <form onSubmit={handleEditAssignment} className="space-y-4 pt-4">
+              <div className="space-y-2">
+                <Label htmlFor="edit-dest">Destination</Label>
+                <Input id="edit-dest" name="destination" defaultValue={editingAssignment.destination} required />
+              </div>
+              <div className="space-y-2">
+                <Label>Status</Label>
+                <Select name="status" defaultValue={editingAssignment.status}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="PENDING">Pending</SelectItem>
+                    <SelectItem value="IN_TRANSIT">In Transit</SelectItem>
+                    <SelectItem value="COMPLETED">Completed</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <Button type="submit" className="w-full" disabled={isLoading}>
+                {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Save Changes"}
+              </Button>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

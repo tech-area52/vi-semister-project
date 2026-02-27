@@ -1,22 +1,25 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Plus, Search, User as UserIcon, MoreVertical, Loader2, ShieldCheck, Mail, CreditCard } from "lucide-react";
+import { Plus, Search, User as UserIcon, Loader2, Mail, CreditCard, Pencil, Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { useToast } from '@/hooks/use-toast';
-import { db } from '@/lib/mock-db';
+import { db, Driver } from '@/lib/mock-db';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export default function DriversManagementPage() {
   const [isOpen, setIsOpen] = useState(false);
+  const [isEditOpen, setIsEditOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [drivers, setDrivers] = useState(db.drivers.getAll());
+  const [editingDriver, setEditingDriver] = useState<Driver | null>(null);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -57,6 +60,29 @@ export default function DriversManagementPage() {
     toast({ title: "Driver Added", description: "The driver account has been created successfully." });
     setIsOpen(false);
     setIsLoading(false);
+  }
+
+  async function handleEditDriver(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editingDriver) return;
+    setIsLoading(true);
+
+    const formData = new FormData(event.currentTarget);
+    const name = formData.get('name') as string;
+    const licenseNumber = formData.get('licenseNumber') as string;
+    const status = formData.get('status') as any;
+
+    db.drivers.update(editingDriver.id, { name, licenseNumber, status });
+
+    toast({ title: "Driver Updated", description: "The driver profile has been saved." });
+    setIsEditOpen(false);
+    setIsLoading(false);
+    setEditingDriver(null);
+  }
+
+  async function handleDeleteDriver(id: string) {
+    db.drivers.delete(id);
+    toast({ title: "Driver Deleted" });
   }
 
   return (
@@ -143,9 +169,28 @@ export default function DriversManagementPage() {
                       <Badge variant="outline" className="bg-primary/10 text-primary">{driver.status}</Badge>
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button variant="ghost" size="icon">
-                        <MoreVertical className="h-4 w-4" />
-                      </Button>
+                      <div className="flex justify-end gap-2">
+                        <Button variant="ghost" size="icon" onClick={() => { setEditingDriver(driver); setIsEditOpen(true); }}>
+                          <Pencil className="h-4 w-4 text-primary" />
+                        </Button>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button variant="ghost" size="icon">
+                              <Trash2 className="h-4 w-4 text-destructive" />
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Delete Driver?</AlertDialogTitle>
+                              <AlertDialogDescription>This will permanently remove the driver and their associated account.</AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction onClick={() => handleDeleteDriver(driver.id)} className="bg-destructive hover:bg-destructive/90">Delete</AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))
@@ -154,6 +199,42 @@ export default function DriversManagementPage() {
           </Table>
         </CardContent>
       </Card>
+
+      <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
+        <DialogContent className="sm:max-w-[425px] bg-card border-border">
+          <DialogHeader>
+            <DialogTitle className="font-headline">Edit Driver</DialogTitle>
+          </DialogHeader>
+          {editingDriver && (
+            <form onSubmit={handleEditDriver} className="space-y-4 pt-4">
+              <div className="space-y-2">
+                <Label htmlFor="edit-name">Full Name</Label>
+                <Input id="edit-name" name="name" defaultValue={editingDriver.name} required />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-license">License Number</Label>
+                <Input id="edit-license" name="licenseNumber" defaultValue={editingDriver.licenseNumber} required />
+              </div>
+              <div className="space-y-2">
+                <Label>Status</Label>
+                <Select name="status" defaultValue={editingDriver.status}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="OFF_DUTY">Off Duty</SelectItem>
+                    <SelectItem value="IN_TRANSIT">In Transit</SelectItem>
+                    <SelectItem value="ACTIVE">Active (On Break)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <Button type="submit" className="w-full" disabled={isLoading}>
+                {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Save Changes"}
+              </Button>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -1,4 +1,3 @@
-
 export type Role = 'ADMIN' | 'DRIVER';
 
 export interface User {
@@ -72,7 +71,6 @@ const save = <T>(key: string, data: T) => {
   }
 };
 
-// Initial Data Seed (Exported for Server Side and Demo fallbacks)
 export const mockUsers: User[] = [
   { id: 'u-admin', email: 'admin@fleetflow.com', name: 'Fleet Administrator', role: 'ADMIN', companyId: 'c-1', password: 'password' },
   { id: 'u-driver', email: 'driver@fleetflow.com', name: 'John Driver', role: 'DRIVER', companyId: 'c-1', password: 'password' }
@@ -121,6 +119,10 @@ export const db = {
       users.push(user);
       save('users', users);
       return user;
+    },
+    delete: (id: string) => {
+      const users = load<User[]>('users', mockUsers).filter(u => u.id !== id);
+      save('users', users);
     }
   },
   drivers: {
@@ -138,6 +140,10 @@ export const db = {
         drivers[idx] = { ...drivers[idx], ...data };
         save('drivers', drivers);
       }
+    },
+    delete: (id: string) => {
+      const drivers = load<Driver[]>('drivers', mockDrivers).filter(d => d.id !== id);
+      save('drivers', drivers);
     },
     findByUserId: (userId: string) => load<Driver[]>('drivers', mockDrivers).find(d => d.userId === userId),
   },
@@ -169,6 +175,18 @@ export const db = {
       assignments.push(assignment);
       save('assignments', assignments);
       return assignment;
+    },
+    update: (id: string, data: Partial<Assignment>) => {
+      const assignments = load<Assignment[]>('assignments', mockAssignments);
+      const idx = assignments.findIndex(a => a.id === id);
+      if (idx !== -1) {
+        assignments[idx] = { ...assignments[idx], ...data };
+        save('assignments', assignments);
+      }
+    },
+    delete: (id: string) => {
+      const assignments = load<Assignment[]>('assignments', mockAssignments).filter(a => a.id !== id);
+      save('assignments', assignments);
     }
   },
   petrolPumps: {
@@ -178,6 +196,18 @@ export const db = {
       pumps.push(pump);
       save('petrolPumps', pumps);
       return pump;
+    },
+    update: (id: string, data: Partial<PetrolPump>) => {
+      const pumps = load<PetrolPump[]>('petrolPumps', mockPetrolPumps);
+      const idx = pumps.findIndex(p => p.id === id);
+      if (idx !== -1) {
+        pumps[idx] = { ...pumps[idx], ...data };
+        save('petrolPumps', pumps);
+      }
+    },
+    delete: (id: string) => {
+      const pumps = load<PetrolPump[]>('petrolPumps', mockPetrolPumps).filter(p => p.id !== id);
+      save('petrolPumps', pumps);
     }
   },
   salaries: {

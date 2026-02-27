@@ -1,22 +1,25 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Plus, Search, Truck as TruckIcon, MoreVertical, Loader2, Trash2 } from "lucide-react";
-import { db } from "@/lib/mock-db";
+import { Plus, Search, Truck as TruckIcon, Loader2, Trash2, Pencil } from "lucide-react";
+import { db, Truck } from "@/lib/mock-db";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { useToast } from '@/hooks/use-toast';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export default function FleetManagementPage() {
   const [isOpen, setIsOpen] = useState(false);
+  const [isEditOpen, setIsEditOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [trucks, setTrucks] = useState(db.trucks.getAll());
+  const [editingTruck, setEditingTruck] = useState<Truck | null>(null);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -56,8 +59,26 @@ export default function FleetManagementPage() {
     setIsLoading(false);
   }
 
+  async function handleEditTruck(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editingTruck) return;
+    setIsLoading(true);
+
+    const formData = new FormData(event.currentTarget);
+    const plateNumber = formData.get('plateNumber') as string;
+    const model = formData.get('model') as string;
+    const capacity = parseInt(formData.get('capacity') as string);
+    const status = formData.get('status') as any;
+
+    db.trucks.update(editingTruck.id, { plateNumber, model, capacity, status });
+
+    toast({ title: "Truck Updated", description: "Vehicle specifications saved." });
+    setIsEditOpen(false);
+    setIsLoading(false);
+    setEditingTruck(null);
+  }
+
   async function handleDelete(id: string) {
-    if (!confirm('Are you sure you want to remove this truck?')) return;
     db.trucks.delete(id);
     toast({ title: "Truck Removed" });
   }
@@ -142,9 +163,28 @@ export default function FleetManagementPage() {
                     <TableCell>{truck.capacity} Tons</TableCell>
                     <TableCell>{getStatusBadge(truck.status)}</TableCell>
                     <TableCell className="text-right">
-                      <Button variant="ghost" size="icon" onClick={() => handleDelete(truck.id)}>
-                        <Trash2 className="h-4 w-4 text-destructive" />
-                      </Button>
+                      <div className="flex justify-end gap-2">
+                        <Button variant="ghost" size="icon" onClick={() => { setEditingTruck(truck); setIsEditOpen(true); }}>
+                          <Pencil className="h-4 w-4 text-primary" />
+                        </Button>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button variant="ghost" size="icon">
+                              <Trash2 className="h-4 w-4 text-destructive" />
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Remove Vehicle?</AlertDialogTitle>
+                              <AlertDialogDescription>Are you sure you want to remove {truck.plateNumber} from the fleet inventory?</AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction onClick={() => handleDelete(truck.id)} className="bg-destructive hover:bg-destructive/90">Delete</AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))
@@ -153,6 +193,46 @@ export default function FleetManagementPage() {
           </Table>
         </CardContent>
       </Card>
+
+      <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
+        <DialogContent className="sm:max-w-[425px] bg-card border-border">
+          <DialogHeader>
+            <DialogTitle className="font-headline">Edit Truck Specs</DialogTitle>
+          </DialogHeader>
+          {editingTruck && (
+            <form onSubmit={handleEditTruck} className="space-y-4 pt-4">
+              <div className="space-y-2">
+                <Label htmlFor="edit-plate">Plate Number</Label>
+                <Input id="edit-plate" name="plateNumber" defaultValue={editingTruck.plateNumber} required />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-model">Model Name</Label>
+                <Input id="edit-model" name="model" defaultValue={editingTruck.model} required />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-capacity">Capacity (Tons)</Label>
+                <Input id="edit-capacity" name="capacity" type="number" defaultValue={editingTruck.capacity} required />
+              </div>
+              <div className="space-y-2">
+                <Label>Status</Label>
+                <Select name="status" defaultValue={editingTruck.status}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="AVAILABLE">Available</SelectItem>
+                    <SelectItem value="ACTIVE">In Transit</SelectItem>
+                    <SelectItem value="MAINTENANCE">Maintenance</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <Button type="submit" className="w-full" disabled={isLoading}>
+                {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Save Specifications"}
+              </Button>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

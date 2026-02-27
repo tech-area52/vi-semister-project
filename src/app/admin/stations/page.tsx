@@ -1,21 +1,22 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Plus, Search, Fuel, Loader2, MapPin } from "lucide-react";
-import { db } from "@/lib/mock-db";
+import { Plus, Fuel, Loader2, MapPin, Pencil, Trash2 } from "lucide-react";
+import { db, PetrolPump } from "@/lib/mock-db";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { useToast } from '@/hooks/use-toast';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 
 export default function StationsPage() {
   const [isOpen, setIsOpen] = useState(false);
+  const [isEditOpen, setIsEditOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [stations, setStations] = useState(db.petrolPumps.getAll());
+  const [editingStation, setEditingStation] = useState<PetrolPump | null>(null);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -43,6 +44,29 @@ export default function StationsPage() {
     toast({ title: "Station Added" });
     setIsOpen(false);
     setIsLoading(false);
+  }
+
+  async function handleEdit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editingStation) return;
+    setIsLoading(true);
+
+    const formData = new FormData(event.currentTarget);
+    const name = formData.get('name') as string;
+    const latitude = parseFloat(formData.get('latitude') as string);
+    const longitude = parseFloat(formData.get('longitude') as string);
+
+    db.petrolPumps.update(editingStation.id, { name, latitude, longitude });
+
+    toast({ title: "Station Updated" });
+    setIsEditOpen(false);
+    setIsLoading(false);
+    setEditingStation(null);
+  }
+
+  async function handleDelete(id: string) {
+    db.petrolPumps.delete(id);
+    toast({ title: "Station Removed" });
   }
 
   return (
@@ -95,10 +119,31 @@ export default function StationsPage() {
           </Card>
         ) : (
           stations.map((pump) => (
-            <Card key={pump.id} className="bg-card/40 border-border">
+            <Card key={pump.id} className="bg-card/40 border-border group overflow-hidden relative">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <CardTitle className="text-md font-bold">{pump.name}</CardTitle>
-                <Fuel className="size-4 text-primary" />
+                <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { setEditingStation(pump); setIsEditOpen(true); }}>
+                    <Pencil className="h-4 w-4 text-primary" />
+                  </Button>
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button variant="ghost" size="icon" className="h-8 w-8">
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Remove Station?</AlertDialogTitle>
+                        <AlertDialogDescription>This will remove it from the fleet's approved list.</AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={() => handleDelete(pump.id)} className="bg-destructive">Delete</AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                </div>
               </CardHeader>
               <CardContent>
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -110,6 +155,35 @@ export default function StationsPage() {
           ))
         )}
       </div>
+
+      <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
+        <DialogContent className="sm:max-w-[425px] bg-card border-border">
+          <DialogHeader>
+            <DialogTitle className="font-headline">Edit Station</DialogTitle>
+          </DialogHeader>
+          {editingStation && (
+            <form onSubmit={handleEdit} className="space-y-4 pt-4">
+              <div className="space-y-2">
+                <Label htmlFor="edit-name">Station Name</Label>
+                <Input id="edit-name" name="name" defaultValue={editingStation.name} required />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="edit-lat">Latitude</Label>
+                  <Input id="edit-lat" name="latitude" type="number" step="any" defaultValue={editingStation.latitude} required />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit-lon">Longitude</Label>
+                  <Input id="edit-lon" name="longitude" type="number" step="any" defaultValue={editingStation.longitude} required />
+                </div>
+              </div>
+              <Button type="submit" className="w-full" disabled={isLoading}>
+                {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : "Save Changes"}
+              </Button>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { db, Driver, Truck as TruckType, Assignment, PetrolPump, Salary, User } from '@/lib/mock-db';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Truck, MapPin, Fuel, DollarSign, Route, Clock, Navigation, Zap, Calendar, CheckCircle2, Play, User as UserIcon, Phone, CreditCard } from "lucide-react";
+import { Truck, MapPin, Fuel, DollarSign, Route, Clock, Navigation, Zap, Calendar, CheckCircle2, Play, User as UserIcon, Phone } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
@@ -18,21 +18,27 @@ export default function DriverDashboard() {
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [salaries, setSalaries] = useState<Salary[]>([]);
   const [pumps, setPumps] = useState<PetrolPump[]>([]);
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [currentDriver, setCurrentDriver] = useState<Driver | null>(null);
   const { toast } = useToast();
 
   const syncData = () => {
-    const allUsers = db.users.getAll();
+    // Get session ID from cookie
+    const cookies = document.cookie.split('; ');
+    const sessionCookie = cookies.find(row => row.startsWith('fleetflow_session_id='));
+    const sessionId = sessionCookie ? sessionCookie.split('=')[1] : null;
+
+    if (!sessionId) return;
+
     const allDrivers = db.drivers.getAll();
     const allTrucks = db.trucks.getAll();
     const allAssignments = db.assignments.getAll();
     const allSalaries = db.salaries.getAll();
     const allPumps = db.petrolPumps.getAll();
 
-    // In this prototype, we'll assume the first driver account is the one viewing.
-    const driverAccount = allUsers.find(u => u.role === 'DRIVER');
+    // Find the driver record linked to this session user ID
+    const driver = allDrivers.find(d => d.userId === sessionId);
     
-    setCurrentUser(driverAccount || null);
+    setCurrentDriver(driver || null);
     setDrivers(allDrivers);
     setTrucks(allTrucks);
     setAssignments(allAssignments);
@@ -49,26 +55,24 @@ export default function DriverDashboard() {
 
   if (!mounted) return null;
 
-  const driver = currentUser ? drivers.find(d => d.userId === currentUser.id) : null;
-  const activeAssignment = assignments.find(a => a.driverId === driver?.id && a.status !== 'COMPLETED');
+  const activeAssignment = assignments.find(a => a.driverId === currentDriver?.id && a.status !== 'COMPLETED');
   const assignedTruck = trucks.find(t => t.id === activeAssignment?.truckId);
-  const mySalaries = salaries.filter(s => s.driverId === driver?.id).sort((a, b) => b.month.localeCompare(a.month));
+  const mySalaries = salaries.filter(s => s.driverId === currentDriver?.id).sort((a, b) => b.month.localeCompare(a.month));
   const nearbyPumps = pumps.slice(0, 3);
-  const nearbyTrucks = trucks.filter(t => t.id !== assignedTruck?.id && t.status === 'ACTIVE').slice(0, 3);
 
   const handleUpdateStatus = (status: 'IN_TRANSIT' | 'COMPLETED') => {
-    if (!activeAssignment || !driver) return;
+    if (!activeAssignment || !currentDriver) return;
 
     db.assignments.update(activeAssignment.id, { status });
 
     if (status === 'COMPLETED') {
-      db.drivers.update(driver.id, { status: 'OFF_DUTY' });
+      db.drivers.update(currentDriver.id, { status: 'OFF_DUTY' });
       if (activeAssignment.truckId) {
         db.trucks.update(activeAssignment.truckId, { status: 'AVAILABLE' });
       }
       toast({ title: "Mission Completed", description: "Truck and driver status updated to Available." });
     } else {
-      db.drivers.update(driver.id, { status: 'IN_TRANSIT' });
+      db.drivers.update(currentDriver.id, { status: 'IN_TRANSIT' });
       if (activeAssignment.truckId) {
         db.trucks.update(activeAssignment.truckId, { status: 'ACTIVE' });
       }
@@ -82,7 +86,7 @@ export default function DriverDashboard() {
         <div>
           <h2 className="text-3xl font-bold font-headline tracking-tight">Driver Hub</h2>
           <p className="text-muted-foreground">
-            {currentUser ? `Welcome back, ${currentUser.name}` : "Accessing Hub"} • Regional Sector
+            {currentDriver ? `Welcome, ${currentDriver.name}` : "Accessing Hub"} • Professional Workspace
           </p>
         </div>
         {activeAssignment && (
@@ -204,18 +208,18 @@ export default function DriverDashboard() {
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-bold text-muted-foreground uppercase">License Number</span>
-                  <span className="text-xs font-mono font-bold bg-muted px-1.5 py-0.5 rounded">{driver?.licenseNumber || 'N/A'}</span>
+                  <span className="text-xs font-mono font-bold bg-muted px-1.5 py-0.5 rounded">{currentDriver?.licenseNumber || 'N/A'}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-bold text-muted-foreground uppercase">Contact Number</span>
                   <span className="text-xs font-bold flex items-center gap-1">
-                    <Phone className="size-3 text-primary" /> {driver?.contactNumber || 'Not Set'}
+                    <Phone className="size-3 text-primary" /> {currentDriver?.contactNumber || 'Not Set'}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-bold text-muted-foreground uppercase">Hire Date</span>
                   <span className="text-xs font-bold flex items-center gap-1">
-                    <Calendar className="size-3 text-primary" /> {driver?.hireDate || 'N/A'}
+                    <Calendar className="size-3 text-primary" /> {currentDriver?.hireDate || 'N/A'}
                   </span>
                 </div>
               </div>

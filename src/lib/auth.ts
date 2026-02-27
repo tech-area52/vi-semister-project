@@ -11,19 +11,30 @@ export type UserPayload = {
 
 /**
  * Static session provider for UI components.
- * Returns the user based on a 'fleetflow_session_id' cookie.
+ * Reconstructs session from cookies to support users stored in localStorage.
  */
 export async function getSession(): Promise<UserPayload | null> {
   const cookieStore = await cookies();
   const sessionId = cookieStore.get('fleetflow_session_id')?.value;
+  const sessionRole = cookieStore.get('fleetflow_session_role')?.value as 'ADMIN' | 'DRIVER' | undefined;
   
+  if (!sessionId) return null;
+
   const users = db.users.getAll();
   
-  // Find user by session ID if it exists, otherwise fallback to first admin
-  let user = sessionId ? users.find(u => u.id === sessionId) : null;
+  // Try to find the user in the static mock or localStorage-synced array
+  let user = users.find(u => u.id === sessionId);
   
-  if (!user) {
-    user = users.find(u => u.role === 'ADMIN') || users[0];
+  // If not found in the array (e.g. server-side check of localStorage data), 
+  // reconstruct minimal payload from cookies
+  if (!user && sessionRole) {
+    return {
+      id: sessionId,
+      email: 'user@fleetflow.local',
+      role: sessionRole,
+      name: sessionRole === 'ADMIN' ? 'Administrator' : 'Fleet Driver',
+      companyId: 'c-1',
+    };
   }
 
   if (!user) return null;

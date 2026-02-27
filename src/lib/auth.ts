@@ -48,13 +48,27 @@ export async function logout() {
   cookieStore.set('session', '', { expires: new Date(0) });
 }
 
-export async function getSession(): Promise<UserPayload | null> {
-  const cookieStore = await cookies();
-  const session = cookieStore.get('session')?.value;
-  if (!session) return null;
+/**
+ * getSession is now compatible with both Server Components/Actions 
+ * and Middleware by optionally accepting a NextRequest.
+ */
+export async function getSession(req?: NextRequest): Promise<UserPayload | null> {
+  let sessionToken: string | undefined;
+
+  if (req) {
+    // When called from middleware
+    sessionToken = req.cookies.get('session')?.value;
+  } else {
+    // When called from RSC or Server Actions
+    const cookieStore = await cookies();
+    sessionToken = cookieStore.get('session')?.value;
+  }
+
+  if (!sessionToken) return null;
+  
   try {
-    return await decrypt(session);
-  } catch {
+    return await decrypt(sessionToken);
+  } catch (err) {
     return null;
   }
 }
@@ -63,17 +77,21 @@ export async function updateSession(request: NextRequest) {
   const session = request.cookies.get('session')?.value;
   if (!session) return;
 
-  const parsed = await decrypt(session);
-  const expires = new Date(Date.now() + 24 * 60 * 60 * 1000);
-  const res = NextResponse.next();
-  res.cookies.set({
-    name: 'session',
-    value: await encrypt(parsed),
-    httpOnly: true,
-    expires,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    path: '/'
-  });
-  return res;
+  try {
+    const parsed = await decrypt(session);
+    const expires = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    const res = NextResponse.next();
+    res.cookies.set({
+      name: 'session',
+      value: await encrypt(parsed),
+      httpOnly: true,
+      expires,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: '/'
+    });
+    return res;
+  } catch (e) {
+    return;
+  }
 }

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from 'react';
@@ -6,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Truck, ShieldCheck, User as UserIcon, Loader2 } from 'lucide-react';
+import { Truck, ShieldCheck, Loader2 } from 'lucide-react';
 import { loginAction } from '@/app/actions/auth';
 import { useToast } from '@/hooks/use-toast';
 
@@ -41,10 +42,9 @@ export function LoginForm() {
           description: "Redirecting to your dashboard...",
         });
         
-        // Redirect directly to the dashboard based on role to avoid root-path race conditions
+        // Force a hard refresh/navigation to ensure middleware picks up the new cookie
         const targetPath = result.role === 'ADMIN' ? '/admin/dashboard' : '/driver';
-        router.push(targetPath);
-        router.refresh();
+        window.location.href = targetPath;
       }
     } catch (error) {
       toast({

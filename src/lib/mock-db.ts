@@ -1,3 +1,4 @@
+
 export type Role = 'ADMIN' | 'DRIVER';
 
 export interface User {
@@ -64,6 +65,7 @@ export let mockUsers: User[] = [
     name: 'Fleet Administrator', 
     role: 'ADMIN', 
     companyId: 'c-1',
+    password: 'password' // Explicit for demo fallback
   },
   { 
     id: 'u-driver', 
@@ -71,6 +73,7 @@ export let mockUsers: User[] = [
     name: 'John Driver', 
     role: 'DRIVER', 
     companyId: 'c-1',
+    password: 'password' // Explicit for demo fallback
   }
 ];
 

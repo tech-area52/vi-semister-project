@@ -56,26 +56,49 @@ export interface Salary {
   companyId: string;
 }
 
-// In-memory mock database
+// In-memory mock database with demo users
 export let mockUsers: User[] = [
   { 
-    id: 'u1', 
+    id: 'u-admin', 
     email: 'admin@fleetflow.com', 
-    name: 'Main Admin', 
+    name: 'Fleet Administrator', 
     role: 'ADMIN', 
-    companyId: 'c1',
-    password: '$2a$10$pxHhB2C/Y.m6Z/5X1U9MReQ.f8w3Z6S8i0.0S8i0.0S8i0.0S8i0.' 
+    companyId: 'c-1',
+    // Fallback in auth.ts handles 'password' if hash is missing
+  },
+  { 
+    id: 'u-driver', 
+    email: 'driver@fleetflow.com', 
+    name: 'John Driver', 
+    role: 'DRIVER', 
+    companyId: 'c-1',
   }
 ];
 
-export let mockDrivers: Driver[] = [];
-export let mockTrucks: Truck[] = [
-  { id: 't1', plateNumber: 'TRK-001', model: 'Volvo FH16', status: 'AVAILABLE', capacity: 25, companyId: 'c1' },
-  { id: 't2', plateNumber: 'TRK-002', model: 'Scania R500', status: 'AVAILABLE', capacity: 20, companyId: 'c1' },
-  { id: 't3', plateNumber: 'TRK-003', model: 'Mercedes Actros', status: 'MAINTENANCE', capacity: 30, companyId: 'c1' },
+export let mockDrivers: Driver[] = [
+  {
+    id: 'd-1',
+    name: 'John Driver',
+    licenseNumber: 'CDL-998877',
+    status: 'OFF_DUTY',
+    companyId: 'c-1',
+    userId: 'u-driver'
+  }
 ];
+
+export let mockTrucks: Truck[] = [
+  { id: 't-1', plateNumber: 'TRK-001', model: 'Volvo FH16', status: 'AVAILABLE', capacity: 25, companyId: 'c-1' },
+  { id: 't-2', plateNumber: 'TRK-002', model: 'Scania R500', status: 'AVAILABLE', capacity: 20, companyId: 'c-1' },
+  { id: 't-3', plateNumber: 'TRK-003', model: 'Mercedes Actros', status: 'MAINTENANCE', capacity: 30, companyId: 'c-1' },
+];
+
 export let mockAssignments: Assignment[] = [];
-export let mockPetrolPumps: PetrolPump[] = [];
+
+export let mockPetrolPumps: PetrolPump[] = [
+  { id: 'pp-1', name: 'Global Gas Center', latitude: 34.0522, longitude: -118.2437, companyId: 'c-1' },
+  { id: 'pp-2', name: 'Highway Fuel Station', latitude: 40.7128, longitude: -74.0060, companyId: 'c-1' }
+];
+
 export let mockSalaries: Salary[] = [];
 
 export const db = {

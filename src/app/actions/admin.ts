@@ -7,6 +7,45 @@ import { revalidatePath } from 'next/cache';
 /**
  * Driver Management
  */
+export async function createDriverAction(formData: FormData) {
+  const session = await getSession();
+  if (!session || session.role !== 'ADMIN') return { error: 'Unauthorized' };
+
+  const name = formData.get('name') as string;
+  const email = formData.get('email') as string;
+  const licenseNumber = formData.get('licenseNumber') as string;
+  const password = formData.get('password') as string;
+
+  const existingUser = db.users.find(email);
+  if (existingUser) {
+    return { error: 'Email already in use' };
+  }
+
+  const userId = 'u-' + Math.random().toString(36).substr(2, 9);
+  const driverId = 'd-' + Math.random().toString(36).substr(2, 9);
+
+  db.users.create({
+    id: userId,
+    email,
+    name,
+    role: 'DRIVER',
+    companyId: session.companyId,
+    password: password
+  });
+
+  db.drivers.create({
+    id: driverId,
+    name,
+    licenseNumber,
+    status: 'OFF_DUTY',
+    companyId: session.companyId,
+    userId: userId
+  });
+
+  revalidatePath('/admin/drivers');
+  return { success: true };
+}
+
 export async function updateDriverAction(driverId: string, formData: FormData) {
   const session = await getSession();
   if (!session || session.role !== 'ADMIN') return { error: 'Unauthorized' };

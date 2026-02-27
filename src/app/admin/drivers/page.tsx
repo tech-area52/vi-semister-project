@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from 'react';
@@ -10,7 +9,7 @@ import { Plus, Search, User as UserIcon, MoreVertical, Loader2, ShieldCheck, Mai
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { createDriverAction } from '@/app/actions/auth';
+import { createDriverAction } from '@/app/actions/admin';
 import { useToast } from '@/hooks/use-toast';
 import { mockDrivers } from '@/lib/mock-db';
 

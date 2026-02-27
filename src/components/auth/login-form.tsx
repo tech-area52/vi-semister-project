@@ -2,12 +2,11 @@
 "use client";
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Truck, ShieldCheck, Loader2 } from 'lucide-react';
+import { ShieldCheck, Loader2, Truck } from 'lucide-react';
 import { loginAction } from '@/app/actions/auth';
 import { useToast } from '@/hooks/use-toast';
 
@@ -28,7 +27,6 @@ export function LoginForm() {
     try {
       const result = await loginAction(formData);
 
-      // If we get here, it means no redirect occurred (likely an error)
       if (result?.error) {
         toast({
           variant: "destructive",
@@ -38,16 +36,15 @@ export function LoginForm() {
         setIsLoading(false);
       }
     } catch (error: any) {
-      // Next.js redirect throws a special error that we must let bubble up
-      // to the framework for navigation to work.
-      if (error?.message === 'NEXT_REDIRECT') {
+      // Re-throw if it's a Next.js redirect error
+      if (error?.message === 'NEXT_REDIRECT' || error?.digest?.includes('NEXT_REDIRECT')) {
         throw error;
       }
       
       toast({
         variant: "destructive",
         title: "Connection Error",
-        description: "An unexpected error occurred during login.",
+        description: "An unexpected error occurred. Please try again.",
       });
       setIsLoading(false);
     }
@@ -83,6 +80,7 @@ export function LoginForm() {
               onChange={(e) => setEmail(e.target.value)}
               required
               className="bg-background/50 border-border focus:ring-primary"
+              disabled={isLoading}
             />
           </div>
           <div className="space-y-2">
@@ -94,6 +92,7 @@ export function LoginForm() {
               onChange={(e) => setPassword(e.target.value)}
               required
               className="bg-background/50 border-border focus:ring-primary"
+              disabled={isLoading}
             />
           </div>
           <Button type="submit" className="w-full font-semibold bg-primary hover:bg-primary/90" disabled={isLoading}>
@@ -111,6 +110,7 @@ export function LoginForm() {
               type="button"
               className="text-xs h-auto py-2"
               onClick={() => handleDemoLogin('ADMIN')}
+              disabled={isLoading}
             >
               <ShieldCheck className="mr-2 h-3 w-3 text-primary" /> Admin Demo
             </Button>
@@ -120,6 +120,7 @@ export function LoginForm() {
               type="button"
               className="text-xs h-auto py-2"
               onClick={() => handleDemoLogin('DRIVER')}
+              disabled={isLoading}
             >
               <Truck className="mr-2 h-3 w-3 text-accent" /> Driver Demo
             </Button>

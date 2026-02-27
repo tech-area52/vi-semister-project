@@ -3,12 +3,16 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSession } from './lib/auth';
 
 export async function middleware(request: NextRequest) {
-  // Pass the request to getSession for middleware compatibility
   const session = await getSession(request);
   const { pathname } = request.nextUrl;
 
   // Static assets and auth endpoints
-  if (pathname.startsWith('/_next') || pathname.startsWith('/api') || pathname === '/favicon.ico') {
+  if (
+    pathname.startsWith('/_next') || 
+    pathname.startsWith('/api') || 
+    pathname === '/favicon.ico' ||
+    pathname.startsWith('/fonts')
+  ) {
     return NextResponse.next();
   }
 
@@ -21,7 +25,7 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL('/login', request.url));
   }
 
-  // 2. If logged in and trying to access login/register
+  // 2. If logged in and trying to access login/register, redirect to their home
   if (session && isAuthPath) {
     const redirectUrl = session.role === 'ADMIN' ? '/admin/dashboard' : '/driver';
     return NextResponse.redirect(new URL(redirectUrl, request.url));

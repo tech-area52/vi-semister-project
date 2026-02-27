@@ -37,7 +37,7 @@ export async function login(payload: UserPayload) {
   cookieStore.set('session', session, { 
     expires, 
     httpOnly: true, 
-    secure: false, // Set to false for Studio/Local development
+    secure: false, // Must be false for Studio development environment
     sameSite: 'lax',
     path: '/' 
   });
@@ -45,7 +45,7 @@ export async function login(payload: UserPayload) {
 
 export async function logout() {
   const cookieStore = await cookies();
-  cookieStore.set('session', '', { expires: new Date(0), path: '/' });
+  cookieStore.delete('session');
 }
 
 export async function getSession(req?: NextRequest): Promise<UserPayload | null> {
@@ -54,8 +54,13 @@ export async function getSession(req?: NextRequest): Promise<UserPayload | null>
   if (req) {
     sessionToken = req.cookies.get('session')?.value;
   } else {
-    const cookieStore = await cookies();
-    sessionToken = cookieStore.get('session')?.value;
+    try {
+      const cookieStore = await cookies();
+      sessionToken = cookieStore.get('session')?.value;
+    } catch (e) {
+      // Catch errors if cookies() is called outside of request context
+      return null;
+    }
   }
 
   if (!sessionToken) return null;
@@ -64,28 +69,5 @@ export async function getSession(req?: NextRequest): Promise<UserPayload | null>
     return await decrypt(sessionToken);
   } catch (err) {
     return null;
-  }
-}
-
-export async function updateSession(request: NextRequest) {
-  const session = request.cookies.get('session')?.value;
-  if (!session) return;
-
-  try {
-    const parsed = await decrypt(session);
-    const expires = new Date(Date.now() + 24 * 60 * 60 * 1000);
-    const res = NextResponse.next();
-    res.cookies.set({
-      name: 'session',
-      value: await encrypt(parsed),
-      httpOnly: true,
-      expires,
-      secure: false,
-      sameSite: 'lax',
-      path: '/'
-    });
-    return res;
-  } catch (e) {
-    return;
   }
 }

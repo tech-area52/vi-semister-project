@@ -1,8 +1,10 @@
+
 "use server";
 
 import { login, logout, getSession } from '@/lib/auth';
 import { db, User, Role } from '@/lib/mock-db';
 import { redirect } from 'next/navigation';
+import { revalidatePath } from 'next/cache';
 import bcrypt from 'bcryptjs';
 
 /**
@@ -23,8 +25,6 @@ export async function loginAction(formData: FormData) {
   }
 
   // Check if password matches. 
-  // If user.password is a bcrypt hash (starts with $2), use bcrypt.compare.
-  // Otherwise, do a direct comparison for demo fallback.
   let isMatch = false;
   if (user.password) {
     if (user.password.startsWith('$2')) {
@@ -41,6 +41,7 @@ export async function loginAction(formData: FormData) {
     return { error: 'Invalid email or password' };
   }
 
+  // Set the session cookie
   await login({
     id: user.id,
     email: user.email,
@@ -49,7 +50,14 @@ export async function loginAction(formData: FormData) {
     companyId: user.companyId,
   });
 
-  return { success: true, role: user.role };
+  // Revalidate the entire site to ensure layouts update with session data
+  revalidatePath('/', 'layout');
+
+  // Determine target path
+  const targetPath = user.role === 'ADMIN' ? '/admin/dashboard' : '/driver';
+  
+  // Use Next.js redirect for reliable navigation
+  redirect(targetPath);
 }
 
 /**
@@ -88,7 +96,8 @@ export async function registerAdminAction(formData: FormData) {
     companyId
   });
 
-  return { success: true };
+  revalidatePath('/', 'layout');
+  redirect('/admin/dashboard');
 }
 
 /**
@@ -133,10 +142,12 @@ export async function createDriverAction(formData: FormData) {
     userId
   });
 
+  revalidatePath('/admin/drivers');
   return { success: true };
 }
 
 export async function logoutAction() {
   await logout();
+  revalidatePath('/', 'layout');
   redirect('/login');
 }

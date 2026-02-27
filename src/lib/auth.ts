@@ -37,7 +37,7 @@ export async function login(payload: UserPayload) {
   cookieStore.set('session', session, { 
     expires, 
     httpOnly: true, 
-    secure: process.env.NODE_ENV === 'production',
+    secure: false, // Set to false for Studio/Local development
     sameSite: 'lax',
     path: '/' 
   });
@@ -45,21 +45,15 @@ export async function login(payload: UserPayload) {
 
 export async function logout() {
   const cookieStore = await cookies();
-  cookieStore.set('session', '', { expires: new Date(0) });
+  cookieStore.set('session', '', { expires: new Date(0), path: '/' });
 }
 
-/**
- * getSession is now compatible with both Server Components/Actions 
- * and Middleware by optionally accepting a NextRequest.
- */
 export async function getSession(req?: NextRequest): Promise<UserPayload | null> {
   let sessionToken: string | undefined;
 
   if (req) {
-    // When called from middleware
     sessionToken = req.cookies.get('session')?.value;
   } else {
-    // When called from RSC or Server Actions
     const cookieStore = await cookies();
     sessionToken = cookieStore.get('session')?.value;
   }
@@ -86,7 +80,7 @@ export async function updateSession(request: NextRequest) {
       value: await encrypt(parsed),
       httpOnly: true,
       expires,
-      secure: process.env.NODE_ENV === 'production',
+      secure: false,
       sameSite: 'lax',
       path: '/'
     });

@@ -15,7 +15,6 @@ export function LoginForm() {
   const [isLoading, setIsLoading] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const router = useRouter();
   const { toast } = useToast();
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -29,6 +28,7 @@ export function LoginForm() {
     try {
       const result = await loginAction(formData);
 
+      // If we get here, it means no redirect occurred (likely an error)
       if (result?.error) {
         toast({
           variant: "destructive",
@@ -36,21 +36,18 @@ export function LoginForm() {
           description: result.error,
         });
         setIsLoading(false);
-      } else if (result?.success) {
-        toast({
-          title: "Login Successful",
-          description: "Redirecting to your dashboard...",
-        });
-        
-        // Force a hard refresh/navigation to ensure middleware picks up the new cookie
-        const targetPath = result.role === 'ADMIN' ? '/admin/dashboard' : '/driver';
-        window.location.href = targetPath;
       }
-    } catch (error) {
+    } catch (error: any) {
+      // Next.js redirect throws a special error that we must let bubble up
+      // to the framework for navigation to work.
+      if (error?.message === 'NEXT_REDIRECT') {
+        throw error;
+      }
+      
       toast({
         variant: "destructive",
         title: "Connection Error",
-        description: "Failed to connect to the login service.",
+        description: "An unexpected error occurred during login.",
       });
       setIsLoading(false);
     }

@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -12,6 +13,7 @@ import {
   LogOut,
   Route,
   Navigation,
+  ArrowLeftRight,
 } from "lucide-react";
 
 import {
@@ -30,7 +32,6 @@ import {
 import { UserPayload } from "@/lib/auth";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { logoutAction } from "@/app/actions/auth";
 
 export function AppSidebar({ user, ...props }: { user: UserPayload } & React.ComponentProps<typeof Sidebar>) {
   const pathname = usePathname();
@@ -65,7 +66,6 @@ export function AppSidebar({ user, ...props }: { user: UserPayload } & React.Com
       icon: Fuel,
       items: [
         { title: "Fuel Stations", url: "/admin/stations" },
-        { title: "Route Assistant", url: "/admin/ai-assistant" },
       ],
     },
     {
@@ -81,14 +81,8 @@ export function AppSidebar({ user, ...props }: { user: UserPayload } & React.Com
       isActive: pathname === "/driver",
     },
     {
-      title: "My Route",
-      url: "/driver/route",
-      icon: Navigation,
-      isActive: pathname === "/driver/route",
-    },
-    {
       title: "Stations",
-      url: "/admin/stations", // Sharing the component/view for stations
+      url: "/admin/stations",
       icon: Fuel,
       isActive: pathname === "/admin/stations",
     },
@@ -142,20 +136,20 @@ export function AppSidebar({ user, ...props }: { user: UserPayload } & React.Com
       <SidebarFooter>
         <SidebarMenu>
           <SidebarMenuItem>
+            <SidebarMenuButton asChild tooltip="Switch Portal">
+              <Link href="/">
+                <ArrowLeftRight className="size-4" />
+                <span>Switch Portal</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
             <SidebarMenuButton asChild tooltip="Settings">
               <Link href={isAdmin ? "/admin/settings" : "/driver/settings"}>
                 <Settings className="size-4" />
                 <span>Settings</span>
               </Link>
             </SidebarMenuButton>
-          </SidebarMenuItem>
-          <SidebarMenuItem>
-             <form action={logoutAction}>
-                <SidebarMenuButton type="submit" className="text-destructive hover:text-destructive hover:bg-destructive/10">
-                  <LogOut className="size-4" />
-                  <span>Logout</span>
-                </SidebarMenuButton>
-             </form>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>

@@ -3,163 +3,160 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     /**
-     * SMART FLEET SYSTEM - SECURITY RULES
-     * 
-     * CORE PHILOSOPHY:
-     * This ruleset implements a strict Role-Based Access Control (RBAC) and Company-based multi-tenancy model. 
-     * Access is partitioned by 'companyId'. Users are assigned to a single company and assigned 
-     * specific roles (ADMIN or DRIVER) which determine their permissions within that company's silo.
-     * 
-     * DATA STRUCTURE:
-     * - /users/{userId}: Primary user profiles containing authentication metadata, role, and company association.
-     * - /companies/{companyId}: Root documents for company entities.
-     * - /companies/{companyId}/...: Subcollections for fleet assets (Trucks, Drivers, Assignments, etc.) 
-     *   partitioned by company for secure listing and structural segregation.
-     * 
-     * KEY SECURITY DECISIONS:
-     * - Authorization Independence: Critical fields like 'companyId' are denormalized onto every document 
-     *   to allow rules to perform single-document checks without traversing the hierarchy via get().
-     * - DBAC (Document-Based Access Control): The user's own profile (/users/{uid}) is used as the 
-     *   source of truth for their 'role' and 'companyId' during authorization checks.
-     * - Prototyping Mode: Rules enforce strict ownership and relationship integrity but do not 
-     *   validate the exact schema of data payloads to allow for rapid development.
+     * FLEET MANAGEMENT SYSTEM - SECURITY RULES
+     *
+     * Core Philosophy:
+     * This ruleset implements a Role-Based Access Control (RBAC) model utilizing separate role 
+     * collections (DBAC) and strict ownership checks. Access is divided primarily between 
+     * ADMINs (full system access) and DRIVERs (limited to their own profile, assignments, and 
+     * read-only access to fleet resources like trucks and fuel stations).
+     *
+     * Data Structure:
+     * - /users/{userId}: Core identity and profile data.
+     * - /users/{userId}/driverProfile/{id}: Extended professional details for drivers.
+     * - /trucks/{id}: Global fleet inventory managed by admins.
+     * - /assignments/{id}: Task records linking drivers to trucks.
+     * - /fuelStations/{id}: Shared directory of petrol pump locations.
+     *
+     * Key Security Decisions:
+     * 1. DBAC (Database Access Control): Roles are verified by checking for the existence of 
+     *    documents in /roles_admin and /roles_driver.
+     * 2. Prototyping Mode: Schema validation is limited to relational integrity (IDs and UIDs) 
+     *    to allow for rapid iteration while maintaining strict authorization.
+     * 3. Denormalization for Authorization: The Assignment entity contains an 'assignedUserId' 
+     *    to allow drivers to query their own assignments without complex cross-collection joins.
+     * 4. Strict Ownership: Drivers can only view and modify their own sub-resources.
      */
 
-    // --- HELPER FUNCTIONS ---
+    // --- GLOBAL HELPER FUNCTIONS ---
 
+    /** @description Checks if the user is authenticated. */
     function isSignedIn() {
       return request.auth != null;
     }
 
+    /** @description Checks if the user has the ADMIN role via DBAC collection. */
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+    }
+
+    /** @description Checks if the user has the DRIVER role via DBAC collection. */
+    function isDriver() {
+      return isSignedIn() && exists(/databases/$(database)/documents/roles_driver/$(request.auth.uid));
+    }
+
+    /** @description Checks if the authenticated user matches the provided ID. */
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    // Retrieves the authenticated user's profile data for role and company checks
-    function currentUserData() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
-    }
-
-    function hasRole(role) {
-      return isSignedIn() && currentUserData().role == role;
-    }
-
-    function belongsToCompany(companyId) {
-      return isSignedIn() && currentUserData().companyId == companyId;
+    /** @description Combined ownership and existence check for updates and deletes. */
+    function isExistingOwner(userId) {
+      return resource != null && isOwner(userId);
     }
 
     // --- COLLECTION RULES ---
 
     /**
-     * @description Rules for user profiles. Users manage their own profiles; Admins can view profiles in their company.
+     * @description Core user profile management. Users manage themselves; Admins manage all.
      * @path /users/{userId}
-     * @allow (get) If the user is the owner or a company admin.
-     * @deny (create) If the userId does not match the authenticated UID.
-     * @principle Path-based ownership and relational integrity.
+     * @allow (create) if auth.uid matches userId.
+     * @deny (update) if user attempts to change another user's profile.
+     * @principle Validates that the document ID matches the authenticated user's identity.
      */
     match /users/{userId} {
-      allow get: if isOwner(userId) || (belongsToCompany(resource.data.companyId) && hasRole('ADMIN'));
-      allow list: if hasRole('ADMIN') && belongsToCompany(currentUserData().companyId);
+      allow get, list: if isOwner(userId) || isAdmin();
       allow create: if isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isOwner(userId) && resource != null && request.resource.data.id == resource.data.id;
-      allow delete: if false; // User accounts should be deactivated, not deleted.
+      allow update: if (isExistingOwner(userId) || isAdmin()) && request.resource.data.id == resource.data.id;
+      allow delete: if isAdmin();
+
+      /**
+       * @description Professional driver details nested under a user.
+       * @path /users/{userId}/driverProfile/{driverProfileId}
+       * @allow (get) if the user owns the parent User document or is an Admin.
+       * @deny (create) if the userId in data does not match the path userId.
+       * @principle Inherits ownership from the parent user context.
+       */
+      match /driverProfile/{driverProfileId} {
+        allow get, list: if isOwner(userId) || isAdmin();
+        allow create: if isOwner(userId) && request.resource.data.userId == userId;
+        allow update: if (isExistingOwner(userId) || isAdmin()) && request.resource.data.userId == resource.data.userId;
+        allow delete: if isAdmin();
+      }
     }
 
     /**
-     * @description Company root records. Access restricted to members of that specific company.
-     * @path /companies/{companyId}
-     * @allow (get) If the user belongs to the company.
-     * @deny (write) If the user is not a system admin (outside current role scope).
-     * @principle Multi-tenant segregation.
+     * @description Global fleet of trucks. Admins have full control; Drivers can view.
+     * @path /trucks/{truckId}
+     * @allow (list) for all authenticated drivers to see available trucks.
+     * @deny (create) for non-admin users.
+     * @principle Restricts write access to administrative roles.
      */
-    match /companies/{companyId} {
-      allow get: if belongsToCompany(companyId);
-      allow list: if belongsToCompany(companyId);
-      allow create, update, delete: if hasRole('ADMIN') && belongsToCompany(companyId);
+    match /trucks/{truckId} {
+      allow get, list: if isAdmin() || isDriver();
+      allow create, update, delete: if isAdmin();
+
+      /**
+       * @description Historical location tracking for specific trucks.
+       * @path /trucks/{truckId}/locationHistory/{locationHistoryId}
+       * @allow (list) for Admins to perform route analysis.
+       * @deny (write) for Drivers.
+       * @principle Keeps high-volume telemetry data protected for administrative use.
+       */
+      match /locationHistory/{locationHistoryId} {
+        allow get, list: if isAdmin();
+        allow create, update, delete: if isAdmin();
+      }
     }
 
     /**
-     * @description Management of driver profiles within a company.
-     * @path /companies/{companyId}/drivers/{driverId}
-     * @allow (create) If the user is a company Admin.
-     * @deny (update) If changing the companyId link.
-     * @principle Role-based management with relational immutability.
+     * @description Assignment of trucks to drivers.
+     * @path /assignments/{assignmentId}
+     * @allow (list) for a driver where assignedUserId matches their UID.
+     * @deny (update) if the assignedUserId is modified by anyone other than an Admin.
+     * @principle Uses denormalized 'assignedUserId' for performant, secure list queries.
      */
-    match /companies/{companyId}/drivers/{driverId} {
-      allow get, list: if belongsToCompany(companyId);
-      allow create: if hasRole('ADMIN') && belongsToCompany(companyId) && request.resource.data.companyId == companyId;
-      allow update: if hasRole('ADMIN') && belongsToCompany(companyId) && resource != null && request.resource.data.companyId == companyId;
-      allow delete: if hasRole('ADMIN') && belongsToCompany(companyId) && resource != null;
+    match /assignments/{assignmentId} {
+      allow get, list: if isAdmin() || (isSignedIn() && resource.data.assignedUserId == request.auth.uid);
+      allow create: if isAdmin() || (isDriver() && request.resource.data.assignedUserId == request.auth.uid);
+      allow update: if isAdmin() || (isSignedIn() && resource.data.assignedUserId == request.auth.uid && request.resource.data.assignedUserId == resource.data.assignedUserId);
+      allow delete: if isAdmin();
     }
 
     /**
-     * @description Fleet truck management. Admin only for writes.
-     * @path /companies/{companyId}/trucks/{truckId}
-     * @allow (list) If the user is a company member.
-     * @deny (create) If the companyId in the data doesn't match the path.
-     * @principle Structural and relational consistency.
+     * @description Global list of fuel stations for route planning.
+     * @path /fuelStations/{fuelStationId}
+     * @allow (get) for all signed-in users.
+     * @deny (write) for all non-admin users.
+     * @principle Provides public-read (authenticated) access to shared resources.
      */
-    match /companies/{companyId}/trucks/{truckId} {
-      allow get, list: if belongsToCompany(companyId);
-      allow create: if hasRole('ADMIN') && belongsToCompany(companyId) && request.resource.data.companyId == companyId;
-      allow update: if hasRole('ADMIN') && belongsToCompany(companyId) && resource != null && request.resource.data.companyId == companyId;
-      allow delete: if hasRole('ADMIN') && belongsToCompany(companyId) && resource != null;
+    match /fuelStations/{fuelStationId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if isAdmin();
     }
 
     /**
-     * @description Records of driver-to-truck assignments.
-     * @path /companies/{companyId}/assignments/{assignmentId}
-     * @allow (get) If the user is a company member.
-     * @deny (create) If the user is not an Admin.
-     * @principle Role-based write access.
+     * @description DBAC role lookups for Admins.
+     * @path /roles_admin/{userId}
+     * @allow (get) to check role status.
+     * @deny (write) to prevent self-elevation of privileges.
+     * @principle Read-only role verification for security rules logic.
      */
-    match /companies/{companyId}/assignments/{assignmentId} {
-      allow get, list: if belongsToCompany(companyId);
-      allow create: if hasRole('ADMIN') && belongsToCompany(companyId) && request.resource.data.companyId == companyId;
-      allow update: if hasRole('ADMIN') && belongsToCompany(companyId) && resource != null && request.resource.data.companyId == companyId;
-      allow delete: if hasRole('ADMIN') && belongsToCompany(companyId) && resource != null;
+    match /roles_admin/{userId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if false;
     }
 
     /**
-     * @description Real-time location tracking for trucks.
-     * @path /companies/{companyId}/trucks/{truckId}/locations/{locationId}
-     * @allow (create) If the user is an authenticated driver or admin from the same company.
-     * @deny (list) For users outside the company.
-     * @principle Denormalized companyId check for performance.
+     * @description DBAC role lookups for Drivers.
+     * @path /roles_driver/{userId}
+     * @allow (get) to verify driver status.
+     * @deny (write) to maintain system integrity.
+     * @principle Read-only role verification for security rules logic.
      */
-    match /companies/{companyId}/trucks/{truckId}/locations/{locationId} {
-      allow get, list: if belongsToCompany(companyId);
-      allow create: if belongsToCompany(companyId) && request.resource.data.companyId == companyId && request.resource.data.truckId == truckId;
-      allow update, delete: if hasRole('ADMIN') && belongsToCompany(companyId) && resource != null;
-    }
-
-    /**
-     * @description Petrol pump locations associated with a company.
-     * @path /companies/{companyId}/petrolPumps/{petrolPumpId}
-     * @allow (list) For all company employees.
-     * @deny (create) For non-admin users.
-     * @principle Role-based administrative control.
-     */
-    match /companies/{companyId}/petrolPumps/{petrolPumpId} {
-      allow get, list: if belongsToCompany(companyId);
-      allow create: if hasRole('ADMIN') && belongsToCompany(companyId) && request.resource.data.companyId == companyId;
-      allow update: if hasRole('ADMIN') && belongsToCompany(companyId) && resource != null && request.resource.data.companyId == companyId;
-      allow delete: if hasRole('ADMIN') && belongsToCompany(companyId) && resource != null;
-    }
-
-    /**
-     * @description Sensitive salary information. Drivers can see their own; Admins see all.
-     * @path /companies/{companyId}/drivers/{driverId}/salaries/{salaryId}
-     * @allow (get) If the user is the specific driver or a company admin.
-     * @deny (list) If a driver tries to list another driver's salaries.
-     * @principle Strict ownership for sensitive financial data.
-     */
-    match /companies/{companyId}/drivers/{driverId}/salaries/{salaryId} {
-      allow get: if belongsToCompany(companyId) && (isOwner(driverId) || hasRole('ADMIN'));
-      allow list: if belongsToCompany(companyId) && (isOwner(driverId) || hasRole('ADMIN'));
-      allow create: if hasRole('ADMIN') && belongsToCompany(companyId) && request.resource.data.companyId == companyId && request.resource.data.driverId == driverId;
-      allow update: if hasRole('ADMIN') && belongsToCompany(companyId) && resource != null && request.resource.data.companyId == companyId;
-      allow delete: if hasRole('ADMIN') && belongsToCompany(companyId) && resource != null;
+    match /roles_driver/{userId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if false;
     }
   }
 }

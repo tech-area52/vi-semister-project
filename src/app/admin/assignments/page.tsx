@@ -5,33 +5,35 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Plus, Route, Loader2, MapPin, Pencil, Trash2 } from "lucide-react";
-import { db, Assignment, mockAssignments, mockDrivers, mockTrucks, Driver, Truck } from "@/lib/mock-db";
+import { Plus, Route, Loader2, MapPin, Pencil, Trash2, AlertCircle } from "lucide-react";
+import { db, Assignment, Driver, Truck } from "@/lib/mock-db";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from '@/hooks/use-toast';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 export default function AssignmentsPage() {
   const [mounted, setMounted] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [assignments, setAssignments] = useState<Assignment[]>(mockAssignments);
-  const [drivers, setDrivers] = useState<Driver[]>(mockDrivers);
-  const [trucks, setTrucks] = useState<Truck[]>(mockTrucks);
+  const [assignments, setAssignments] = useState<Assignment[]>([]);
+  const [drivers, setDrivers] = useState<Driver[]>([]);
+  const [trucks, setTrucks] = useState<Truck[]>([]);
   const [editingAssignment, setEditingAssignment] = useState<Assignment | null>(null);
   const { toast } = useToast();
 
   useEffect(() => {
-    setMounted(true);
     const syncData = () => {
       setAssignments(db.assignments.getAll());
       setDrivers(db.drivers.getAll());
       setTrucks(db.trucks.getAll());
     };
+    
+    setMounted(true);
     syncData();
     window.addEventListener('fleetflow_db_update', syncData);
     return () => window.removeEventListener('fleetflow_db_update', syncData);
@@ -83,6 +85,9 @@ export default function AssignmentsPage() {
     if (status === 'COMPLETED') {
       db.drivers.update(editingAssignment.driverId, { status: 'OFF_DUTY' });
       db.trucks.update(editingAssignment.truckId, { status: 'AVAILABLE' });
+    } else {
+      db.drivers.update(editingAssignment.driverId, { status: 'IN_TRANSIT' });
+      db.trucks.update(editingAssignment.truckId, { status: 'ACTIVE' });
     }
 
     toast({ title: "Assignment Updated" });
@@ -124,29 +129,43 @@ export default function AssignmentsPage() {
             <form onSubmit={handleAssign} className="space-y-4 pt-4">
               <div className="space-y-2">
                 <Label>Select Driver</Label>
-                <Select name="driverId" required>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Choose Driver" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {availableDrivers.map(d => (
-                      <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                {availableDrivers.length > 0 ? (
+                  <Select name="driverId" required>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Choose Driver" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {availableDrivers.map(d => (
+                        <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <Alert variant="destructive" className="py-2 text-[10px]">
+                    <AlertCircle className="h-3 w-3" />
+                    <AlertDescription>No drivers are currently OFF DUTY.</AlertDescription>
+                  </Alert>
+                )}
               </div>
               <div className="space-y-2">
                 <Label>Select Truck</Label>
-                <Select name="truckId" required>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Choose Truck" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {availableTrucks.map(t => (
-                      <SelectItem key={t.id} value={t.id}>{t.plateNumber}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                {availableTrucks.length > 0 ? (
+                  <Select name="truckId" required>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Choose Truck" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {availableTrucks.map(t => (
+                        <SelectItem key={t.id} value={t.id}>{t.plateNumber}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <Alert variant="destructive" className="py-2 text-[10px]">
+                    <AlertCircle className="h-3 w-3" />
+                    <AlertDescription>No trucks are currently AVAILABLE.</AlertDescription>
+                  </Alert>
+                )}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="destination">Destination</Label>
@@ -191,13 +210,13 @@ export default function AssignmentsPage() {
                     <TableCell className="font-bold">{drivers.find(d => d.id === a.driverId)?.name || 'Unknown Driver'}</TableCell>
                     <TableCell className="font-mono">{trucks.find(t => t.id === a.truckId)?.plateNumber || 'Unknown Truck'}</TableCell>
                     <TableCell>
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-1 text-xs">
                         <MapPin className="size-3 text-accent" />
                         {a.destination}
                       </div>
                     </TableCell>
                     <TableCell>
-                      <Badge variant="outline" className="bg-primary/10 text-primary">{a.status}</Badge>
+                      <Badge variant="outline" className="bg-primary/10 text-primary text-[10px]">{a.status}</Badge>
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-2">

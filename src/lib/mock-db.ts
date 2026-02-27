@@ -77,28 +77,16 @@ export const mockUsers: User[] = [
 ];
 
 export const mockDrivers: Driver[] = [
-  { id: 'd-1', name: 'John Driver', licenseNumber: 'CDL-998877', status: 'IN_TRANSIT', companyId: 'c-1', userId: 'u-driver' }
+  { id: 'd-1', name: 'John Driver', licenseNumber: 'CDL-998877', status: 'OFF_DUTY', companyId: 'c-1', userId: 'u-driver' }
 ];
 
 export const mockTrucks: Truck[] = [
-  { id: 't-1', plateNumber: 'TRK-001', model: 'Volvo FH16', status: 'ACTIVE', capacity: 25, companyId: 'c-1' },
+  { id: 't-1', plateNumber: 'TRK-001', model: 'Volvo FH16', status: 'AVAILABLE', capacity: 25, companyId: 'c-1' },
   { id: 't-2', plateNumber: 'TRK-002', model: 'Scania R500', status: 'AVAILABLE', capacity: 20, companyId: 'c-1' },
   { id: 't-3', plateNumber: 'TRK-003', model: 'Mercedes Actros', status: 'MAINTENANCE', capacity: 30, companyId: 'c-1' },
 ];
 
-export const mockAssignments: Assignment[] = [
-  {
-    id: 'a-demo',
-    driverId: 'd-1',
-    truckId: 't-1',
-    destination: 'Chicago, IL',
-    status: 'IN_TRANSIT',
-    active: true,
-    startTime: new Date().toISOString(),
-    expectedEndTime: new Date(Date.now() + 86400000).toISOString(),
-    companyId: 'c-1'
-  }
-];
+export const mockAssignments: Assignment[] = [];
 
 export const mockPetrolPumps: PetrolPump[] = [
   { id: 'pp-1', name: 'Global Gas Center', latitude: 34.0522, longitude: -118.2437, companyId: 'c-1' },

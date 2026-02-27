@@ -6,7 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Plus, Route, Loader2, MapPin, Pencil, Trash2, AlertCircle } from "lucide-react";
-import { db, Assignment, Driver, Truck } from "@/lib/mock-db";
+import { db, Assignment, Driver, Truck, subscribeToUpdates } from "@/lib/mock-db";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
@@ -26,17 +26,17 @@ export default function AssignmentsPage() {
   const [editingAssignment, setEditingAssignment] = useState<Assignment | null>(null);
   const { toast } = useToast();
 
+  const syncData = () => {
+    setAssignments(db.assignments.getAll());
+    setDrivers(db.drivers.getAll());
+    setTrucks(db.trucks.getAll());
+  };
+
   useEffect(() => {
-    const syncData = () => {
-      setAssignments(db.assignments.getAll());
-      setDrivers(db.drivers.getAll());
-      setTrucks(db.trucks.getAll());
-    };
-    
     setMounted(true);
     syncData();
-    window.addEventListener('fleetflow_db_update', syncData);
-    return () => window.removeEventListener('fleetflow_db_update', syncData);
+    const unsubscribe = subscribeToUpdates(syncData);
+    return () => unsubscribe();
   }, []);
 
   const availableDrivers = drivers.filter(d => d.status === 'OFF_DUTY');

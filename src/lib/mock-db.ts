@@ -73,6 +73,23 @@ const save = <T>(key: string, data: T) => {
   }
 };
 
+/**
+ * Robust subscription for real-time updates across the app (including cross-tab).
+ */
+export const subscribeToUpdates = (callback: () => void) => {
+  if (!isClient) return () => {};
+  window.addEventListener('fleetflow_db_update', callback);
+  window.addEventListener('storage', (e) => {
+    if (e.key?.startsWith('fleetflow_')) {
+      callback();
+    }
+  });
+  return () => {
+    window.removeEventListener('fleetflow_db_update', callback);
+    window.removeEventListener('storage', callback);
+  };
+};
+
 export const mockUsers: User[] = [
   { id: 'u-admin', email: 'admin@fleetflow.com', name: 'Fleet Administrator', role: 'ADMIN', companyId: 'c-1', password: 'password' },
   { id: 'u-driver', email: 'driver@fleetflow.com', name: 'John Driver', role: 'DRIVER', companyId: 'c-1', password: 'password' }

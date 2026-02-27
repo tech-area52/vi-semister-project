@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import { db, Driver, Truck as TruckType, Assignment, PetrolPump, Salary, User } from '@/lib/mock-db';
+import { db, Driver, Truck as TruckType, Assignment, PetrolPump, Salary, subscribeToUpdates } from '@/lib/mock-db';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Truck, MapPin, Fuel, DollarSign, Route, Clock, Navigation, Zap, Calendar, CheckCircle2, Play, User as UserIcon, Phone } from "lucide-react";
@@ -49,8 +49,9 @@ export default function DriverDashboard() {
   useEffect(() => {
     setMounted(true);
     syncData();
-    window.addEventListener('fleetflow_db_update', syncData);
-    return () => window.removeEventListener('fleetflow_db_update', syncData);
+    // Subscribe to both local and cross-tab storage changes
+    const unsubscribe = subscribeToUpdates(syncData);
+    return () => unsubscribe();
   }, []);
 
   if (!mounted) return null;

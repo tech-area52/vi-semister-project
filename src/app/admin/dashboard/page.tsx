@@ -1,10 +1,9 @@
-
 "use client";
 
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Truck, Users, Route, Fuel, TrendingUp, AlertCircle, Clock } from "lucide-react";
-import { db, Driver, Truck as TruckType, Assignment } from "@/lib/mock-db";
+import { db, Driver, Truck as TruckType, Assignment, subscribeToUpdates } from "@/lib/mock-db";
 import { Progress } from "@/components/ui/progress";
 
 export default function AdminDashboard() {
@@ -13,18 +12,17 @@ export default function AdminDashboard() {
   const [drivers, setDrivers] = useState<Driver[]>([]);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
 
+  const syncData = () => {
+    setTrucks(db.trucks.getAll());
+    setDrivers(db.drivers.getAll());
+    setAssignments(db.assignments.getAll());
+  };
+
   useEffect(() => {
-    const handleUpdate = () => {
-      setTrucks(db.trucks.getAll());
-      setDrivers(db.drivers.getAll());
-      setAssignments(db.assignments.getAll());
-    };
-    
     setMounted(true);
-    handleUpdate();
-    
-    window.addEventListener('fleetflow_db_update', handleUpdate);
-    return () => window.removeEventListener('fleetflow_db_update', handleUpdate);
+    syncData();
+    const unsubscribe = subscribeToUpdates(syncData);
+    return () => unsubscribe();
   }, []);
 
   const activeUnits = trucks.filter(t => t.status === 'ACTIVE').length;
@@ -117,7 +115,7 @@ export default function AdminDashboard() {
                     </div>
                     <span className="text-muted-foreground font-medium">Progress Active</span>
                   </div>
-                  <Progress value={75} className="h-2 bg-muted" />
+                  <Progress value={a.status === 'PENDING' ? 10 : 65} className="h-2 bg-muted" />
                   <div className="flex justify-between text-[10px] uppercase text-muted-foreground font-bold">
                     <span className="flex items-center gap-1">
                       <Clock className="size-3" /> Started: {new Date(a.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -140,7 +138,7 @@ export default function AdminDashboard() {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {trucks.slice(0, 2).map((truck) => (
+              {trucks.slice(0, 3).map((truck) => (
                 <div key={truck.id} className="flex items-center gap-4 p-3 rounded-lg border border-border bg-background/20">
                   <div className={`p-2 rounded-full ${truck.status === 'MAINTENANCE' ? 'bg-destructive/10 text-destructive' : 'bg-emerald-500/10 text-emerald-500'}`}>
                     <Truck className="size-5" />

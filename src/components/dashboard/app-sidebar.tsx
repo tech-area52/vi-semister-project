@@ -11,6 +11,7 @@ import {
   Settings,
   LogOut,
   Route,
+  Navigation,
 } from "lucide-react";
 
 import {
@@ -33,8 +34,9 @@ import { logoutAction } from "@/app/actions/auth";
 
 export function AppSidebar({ user, ...props }: { user: UserPayload } & React.ComponentProps<typeof Sidebar>) {
   const pathname = usePathname();
+  const isAdmin = user.role === 'ADMIN';
 
-  const navItems = [
+  const navItems = isAdmin ? [
     {
       title: "Dashboard",
       url: "/admin/dashboard",
@@ -71,6 +73,25 @@ export function AppSidebar({ user, ...props }: { user: UserPayload } & React.Com
       url: "/admin/salaries",
       icon: Wallet,
     },
+  ] : [
+    {
+      title: "Dashboard",
+      url: "/driver",
+      icon: LayoutDashboard,
+      isActive: pathname === "/driver",
+    },
+    {
+      title: "My Route",
+      url: "/driver/route",
+      icon: Navigation,
+      isActive: pathname === "/driver/route",
+    },
+    {
+      title: "Stations",
+      url: "/admin/stations", // Sharing the component/view for stations
+      icon: Fuel,
+      isActive: pathname === "/admin/stations",
+    },
   ];
 
   return (
@@ -82,7 +103,7 @@ export function AppSidebar({ user, ...props }: { user: UserPayload } & React.Com
           </div>
           <div className="flex flex-col gap-0.5 leading-none group-data-[collapsible=icon]:hidden">
             <span className="font-bold font-headline text-lg tracking-tight">FleetFlow</span>
-            <span className="text-[10px] text-muted-foreground uppercase tracking-widest">Enterprise</span>
+            <span className="text-[10px] text-muted-foreground uppercase tracking-widest">{user.role} Portal</span>
           </div>
         </div>
       </SidebarHeader>
@@ -122,7 +143,7 @@ export function AppSidebar({ user, ...props }: { user: UserPayload } & React.Com
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton asChild tooltip="Settings">
-              <Link href="/admin/settings">
+              <Link href={isAdmin ? "/admin/settings" : "/driver/settings"}>
                 <Settings className="size-4" />
                 <span>Settings</span>
               </Link>

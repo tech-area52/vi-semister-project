@@ -1,4 +1,5 @@
 import { db } from './mock-db';
+import { cookies } from 'next/headers';
 
 export type UserPayload = {
   id: string;
@@ -10,16 +11,20 @@ export type UserPayload = {
 
 /**
  * Static session provider for UI components.
- * Returns the first available user from the live database.
+ * Returns the user based on a 'fleetflow_session_id' cookie.
  */
 export async function getSession(): Promise<UserPayload | null> {
-  const users = db.users.getAll();
-  const admin = users.find(u => u.role === 'ADMIN');
-  const driver = users.find(u => u.role === 'DRIVER');
+  const cookieStore = await cookies();
+  const sessionId = cookieStore.get('fleetflow_session_id')?.value;
   
-  // Default to admin for admin routes, but return a driver session if that's the context
-  // In a real app, this would be determined by a JWT cookie
-  const user = admin || driver;
+  const users = db.users.getAll();
+  
+  // Find user by session ID if it exists, otherwise fallback to first admin
+  let user = sessionId ? users.find(u => u.id === sessionId) : null;
+  
+  if (!user) {
+    user = users.find(u => u.role === 'ADMIN') || users[0];
+  }
 
   if (!user) return null;
   

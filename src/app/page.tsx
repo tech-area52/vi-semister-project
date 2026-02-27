@@ -1,12 +1,36 @@
-
 "use client";
 
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Truck, ShieldCheck, User as UserIcon, ArrowRight, Gauge, Map, DollarSign, Route } from "lucide-react";
-import Link from "next/link";
+import { Truck, ShieldCheck, User as UserIcon, ArrowRight, Gauge, Map, DollarSign, Route as RouteIcon, Users, Loader2 } from "lucide-react";
+import { db, User } from "@/lib/mock-db";
+import { setSessionAction } from "@/app/actions/auth";
 
 export default function LandingPage() {
+  const [mounted, setMounted] = useState(false);
+  const [users, setUsers] = useState<User[]>([]);
+  const [isLoading, setIsLoading] = useState<string | null>(null);
+
+  useEffect(() => {
+    setMounted(true);
+    setUsers(db.users.getAll());
+    
+    const handleUpdate = () => setUsers(db.users.getAll());
+    window.addEventListener('fleetflow_db_update', handleUpdate);
+    return () => window.removeEventListener('fleetflow_db_update', handleUpdate);
+  }, []);
+
+  const admins = users.filter(u => u.role === 'ADMIN');
+  const drivers = users.filter(u => u.role === 'DRIVER');
+
+  const handleEnterPortal = async (userId: string, role: 'ADMIN' | 'DRIVER') => {
+    setIsLoading(userId);
+    await setSessionAction(userId, role);
+  };
+
+  if (!mounted) return null;
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#181d21] p-4 lg:p-8 overflow-hidden relative">
       {/* Background Decorative Elements */}
@@ -26,7 +50,7 @@ export default function LandingPage() {
             FleetFlow <span className="text-primary italic">OS</span>
           </h1>
           <p className="text-lg text-muted-foreground max-w-xl mx-auto font-medium">
-            The intelligent transport network manager. Unified dashboard for administrators and real-time support for drivers on the road.
+            The intelligent transport network manager. Unified dashboard for administrators and real-time support for drivers.
           </p>
         </div>
 
@@ -44,21 +68,23 @@ export default function LandingPage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-2 gap-4 mb-10">
-                <div className="p-3 rounded-lg bg-background/40 border border-border/50 text-center">
-                   <Gauge className="size-5 text-primary mx-auto mb-2" />
-                   <p className="text-[10px] font-black uppercase text-muted-foreground">Fleet Ops</p>
-                </div>
-                <div className="p-3 rounded-lg bg-background/40 border border-border/50 text-center">
-                   <Map className="size-5 text-primary mx-auto mb-2" />
-                   <p className="text-[10px] font-black uppercase text-muted-foreground">GPS View</p>
-                </div>
+              <div className="space-y-3 mb-8">
+                {admins.map(admin => (
+                  <Button 
+                    key={admin.id}
+                    onClick={() => handleEnterPortal(admin.id, 'ADMIN')}
+                    className="w-full justify-between bg-background/40 border border-border/50 hover:bg-primary/20 hover:border-primary/50 text-white font-bold h-14"
+                    disabled={!!isLoading}
+                  >
+                    <div className="flex items-center gap-3">
+                      <ShieldCheck className="size-5 text-primary" />
+                      <span>{admin.name}</span>
+                    </div>
+                    {isLoading === admin.id ? <Loader2 className="size-4 animate-spin" /> : <ArrowRight className="size-4" />}
+                  </Button>
+                ))}
               </div>
-              <Button asChild className="w-full py-7 text-lg font-black tracking-tight rounded-xl bg-primary hover:bg-primary/90 shadow-xl shadow-primary/20" size="lg">
-                <Link href="/admin/dashboard">
-                  Launch Command <ArrowRight className="ml-2 size-5" />
-                </Link>
-              </Button>
+              <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest text-center">System Administrators</p>
             </CardContent>
           </Card>
 
@@ -71,32 +97,44 @@ export default function LandingPage() {
               </div>
               <CardTitle className="text-3xl font-black font-headline tracking-tight text-white">Fleet Driver</CardTitle>
               <CardDescription className="text-base font-medium">
-                Real-time route support and mobile-first driver workspace.
+                Real-time route support and driver workspace.
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-2 gap-4 mb-10">
-                <div className="p-3 rounded-lg bg-background/40 border border-border/50 text-center">
-                   <Route className="size-5 text-accent mx-auto mb-2" />
-                   <p className="text-[10px] font-black uppercase text-muted-foreground">Navigation</p>
-                </div>
-                <div className="p-3 rounded-lg bg-background/40 border border-border/50 text-center">
-                   <DollarSign className="size-5 text-accent mx-auto mb-2" />
-                   <p className="text-[10px] font-black uppercase text-muted-foreground">Payroll</p>
-                </div>
+              <div className="space-y-3 mb-8 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
+                {drivers.length === 0 ? (
+                  <div className="text-center py-8 bg-background/20 rounded-xl border border-dashed border-border">
+                    <p className="text-xs text-muted-foreground italic">No drivers registered. Create one in the Admin Portal.</p>
+                  </div>
+                ) : (
+                  drivers.map(driver => (
+                    <Button 
+                      key={driver.id}
+                      onClick={() => handleEnterPortal(driver.id, 'DRIVER')}
+                      variant="outline"
+                      className="w-full justify-between border-accent/30 hover:bg-accent/10 hover:text-accent font-bold h-14"
+                      disabled={!!isLoading}
+                    >
+                      <div className="flex items-center gap-3">
+                        <UserIcon className="size-5 text-accent" />
+                        <div className="text-left">
+                          <p className="leading-none">{driver.name}</p>
+                          <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-tighter mt-1">Ready for Dispatch</p>
+                        </div>
+                      </div>
+                      {isLoading === driver.id ? <Loader2 className="size-4 animate-spin" /> : <ArrowRight className="size-4" />}
+                    </Button>
+                  ))
+                )}
               </div>
-              <Button asChild variant="outline" className="w-full py-7 text-lg font-black tracking-tight rounded-xl border-accent/30 hover:bg-accent/10 hover:text-accent shadow-xl shadow-accent/5" size="lg">
-                <Link href="/driver">
-                  Open Driver Hub <ArrowRight className="ml-2 size-5" />
-                </Link>
-              </Button>
+              <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest text-center">Select Driver Profile</p>
             </CardContent>
           </Card>
         </div>
 
         <div className="text-center pt-8">
           <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground opacity-40">
-            INTERNAL ENTERPRISE SYSTEMS • BUILD 2024.1
+            INTERNAL ENTERPRISE SYSTEMS • MULTI-USER SESSION ENGINE
           </p>
         </div>
       </div>

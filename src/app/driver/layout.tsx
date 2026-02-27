@@ -2,27 +2,14 @@ import { SidebarProvider, SidebarTrigger, SidebarInset } from '@/components/ui/s
 import { AppSidebar } from '@/components/dashboard/app-sidebar';
 import { UserNav } from '@/components/dashboard/user-nav';
 import { Separator } from '@/components/ui/separator';
-import { db } from '@/lib/mock-db';
+import { getSession } from '@/lib/auth';
+import { redirect } from 'next/navigation';
 
 export default async function DriverLayout({ children }: { children: React.ReactNode }) {
-  // Providing the first driver session from the live database
-  const users = db.users.getAll();
-  const driverUser = users.find(u => u.role === 'DRIVER');
-  
-  const session = driverUser ? {
-    id: driverUser.id,
-    email: driverUser.email,
-    role: 'DRIVER' as const,
-    name: driverUser.name,
-    companyId: driverUser.companyId,
-  } : null;
+  const session = await getSession();
 
-  if (!session) {
-    return (
-      <div className="flex h-screen items-center justify-center">
-        <p className="text-muted-foreground">No driver account found. Please create one in the Admin Portal.</p>
-      </div>
-    );
+  if (!session || session.role !== 'DRIVER') {
+    redirect('/');
   }
 
   return (

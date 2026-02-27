@@ -1,34 +1,54 @@
+
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Plus, Search, Wallet, Loader2, DollarSign } from "lucide-react";
-import { mockSalaries, mockDrivers } from "@/lib/mock-db";
+import { db } from "@/lib/mock-db";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { createSalaryAction } from '@/app/actions/admin';
 import { useToast } from '@/hooks/use-toast';
 
 export default function SalariesPage() {
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [salaries, setSalaries] = useState(db.salaries.getAll());
+  const [drivers, setDrivers] = useState(db.drivers.getAll());
   const { toast } = useToast();
+
+  useEffect(() => {
+    const handleUpdate = () => {
+      setSalaries(db.salaries.getAll());
+      setDrivers(db.drivers.getAll());
+    };
+    window.addEventListener('fleetflow_db_update', handleUpdate);
+    return () => window.removeEventListener('fleetflow_db_update', handleUpdate);
+  }, []);
 
   async function handleAdd(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setIsLoading(true);
     const formData = new FormData(event.currentTarget);
-    const result = await createSalaryAction(formData);
-    if (result?.error) {
-      toast({ variant: "destructive", title: "Error", description: result.error });
-    } else {
-      toast({ title: "Salary Record Added" });
-      setIsOpen(false);
-    }
+    const driverId = formData.get('driverId') as string;
+    const baseSalary = parseFloat(formData.get('baseSalary') as string);
+    const bonus = parseFloat(formData.get('bonus') as string);
+    const month = formData.get('month') as string;
+
+    db.salaries.create({
+      id: 's-' + Math.random().toString(36).substr(2, 9),
+      driverId,
+      baseSalary,
+      bonus,
+      month,
+      companyId: 'c-1'
+    });
+
+    toast({ title: "Salary Record Added" });
+    setIsOpen(false);
     setIsLoading(false);
   }
 
@@ -59,7 +79,7 @@ export default function SalariesPage() {
                     <SelectValue placeholder="Choose Driver" />
                   </SelectTrigger>
                   <SelectContent>
-                    {mockDrivers.map(d => (
+                    {drivers.map(d => (
                       <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
                     ))}
                   </SelectContent>
@@ -79,7 +99,7 @@ export default function SalariesPage() {
                 <Label htmlFor="month">Month (YYYY-MM)</Label>
                 <Input id="month" name="month" type="month" required />
               </div>
-              <Button type="submit" className="w-full" disabled={isLoading || mockDrivers.length === 0}>
+              <Button type="submit" className="w-full" disabled={isLoading || drivers.length === 0}>
                 {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Wallet className="mr-2 h-4 w-4" />}
                 Log Payment
               </Button>
@@ -104,15 +124,15 @@ export default function SalariesPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {mockSalaries.length === 0 ? (
+              {salaries.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">No salary records found.</TableCell>
                 </TableRow>
               ) : (
-                mockSalaries.map((s) => (
+                salaries.map((s) => (
                   <TableRow key={s.id} className="border-border">
                     <TableCell className="font-bold">
-                      {mockDrivers.find(d => d.id === s.driverId)?.name}
+                      {drivers.find(d => d.id === s.driverId)?.name}
                     </TableCell>
                     <TableCell>{s.month}</TableCell>
                     <TableCell>${s.baseSalary}</TableCell>

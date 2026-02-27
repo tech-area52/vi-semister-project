@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -6,38 +7,62 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Plus, Search, Route, Clock, Loader2, MapPin } from "lucide-react";
-import { mockAssignments, mockDrivers, mockTrucks } from "@/lib/mock-db";
+import { db } from "@/lib/mock-db";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { createAssignmentAction } from '@/app/actions/admin';
 import { useToast } from '@/hooks/use-toast';
 
 export default function AssignmentsPage() {
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [assignments, setAssignments] = useState(db.assignments.getAll());
+  const [drivers, setDrivers] = useState(db.drivers.getAll());
+  const [trucks, setTrucks] = useState(db.trucks.getAll());
   const { toast } = useToast();
 
   useEffect(() => {
     setMounted(true);
+    const handleUpdate = () => {
+      setAssignments(db.assignments.getAll());
+      setDrivers(db.drivers.getAll());
+      setTrucks(db.trucks.getAll());
+    };
+    window.addEventListener('fleetflow_db_update', handleUpdate);
+    return () => window.removeEventListener('fleetflow_db_update', handleUpdate);
   }, []);
 
-  const availableDrivers = mockDrivers.filter(d => d.status === 'OFF_DUTY');
-  const availableTrucks = mockTrucks.filter(t => t.status === 'AVAILABLE');
+  const availableDrivers = drivers.filter(d => d.status === 'OFF_DUTY');
+  const availableTrucks = trucks.filter(t => t.status === 'AVAILABLE');
 
   async function handleAssign(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setIsLoading(true);
     const formData = new FormData(event.currentTarget);
-    const result = await createAssignmentAction(formData);
-    if (result?.error) {
-      toast({ variant: "destructive", title: "Error", description: result.error });
-    } else {
-      toast({ title: "Assignment Created", description: "Truck successfully assigned to driver." });
-      setIsOpen(false);
-    }
+    const driverId = formData.get('driverId') as string;
+    const truckId = formData.get('truckId') as string;
+    const destination = formData.get('destination') as string;
+    const expectedEndTime = formData.get('expectedEndTime') as string;
+
+    db.assignments.create({
+      id: 'a-' + Math.random().toString(36).substr(2, 9),
+      driverId,
+      truckId,
+      destination,
+      status: 'PENDING',
+      active: true,
+      startTime: new Date().toISOString(),
+      expectedEndTime: new Date(expectedEndTime).toISOString(),
+      companyId: 'c-1'
+    });
+
+    db.drivers.update(driverId, { status: 'IN_TRANSIT' });
+    db.trucks.update(truckId, { status: 'ACTIVE' });
+
+    toast({ title: "Assignment Created", description: "Truck successfully assigned to driver." });
+    setIsOpen(false);
     setIsLoading(false);
   }
 
@@ -120,15 +145,15 @@ export default function AssignmentsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {mockAssignments.length === 0 ? (
+              {assignments.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">No active assignments found.</TableCell>
                 </TableRow>
               ) : (
-                mockAssignments.map((a) => (
+                assignments.map((a) => (
                   <TableRow key={a.id} className="border-border">
-                    <TableCell className="font-bold">{mockDrivers.find(d => d.id === a.driverId)?.name}</TableCell>
-                    <TableCell className="font-mono">{mockTrucks.find(t => t.id === a.truckId)?.plateNumber}</TableCell>
+                    <TableCell className="font-bold">{drivers.find(d => d.id === a.driverId)?.name}</TableCell>
+                    <TableCell className="font-mono">{trucks.find(t => t.id === a.truckId)?.plateNumber}</TableCell>
                     <TableCell>
                       <div className="flex items-center gap-1">
                         <MapPin className="size-3 text-accent" />

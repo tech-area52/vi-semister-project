@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -9,35 +10,52 @@ import { Plus, Search, User as UserIcon, MoreVertical, Loader2, ShieldCheck, Mai
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { createDriverAction } from '@/app/actions/admin';
 import { useToast } from '@/hooks/use-toast';
-import { mockDrivers } from '@/lib/mock-db';
+import { db } from '@/lib/mock-db';
 
 export default function DriversManagementPage() {
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [drivers, setDrivers] = useState(db.drivers.getAll());
   const { toast } = useToast();
+
+  useEffect(() => {
+    const handleUpdate = () => setDrivers(db.drivers.getAll());
+    window.addEventListener('fleetflow_db_update', handleUpdate);
+    return () => window.removeEventListener('fleetflow_db_update', handleUpdate);
+  }, []);
 
   async function handleAddDriver(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setIsLoading(true);
 
     const formData = new FormData(event.currentTarget);
-    const result = await createDriverAction(formData);
+    const name = formData.get('name') as string;
+    const email = formData.get('email') as string;
+    const licenseNumber = formData.get('licenseNumber') as string;
 
-    if (result?.error) {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: result.error,
-      });
-    } else {
-      toast({
-        title: "Driver Added",
-        description: "The driver account has been created successfully.",
-      });
-      setIsOpen(false);
-    }
+    const userId = 'u-' + Math.random().toString(36).substr(2, 9);
+    const driverId = 'd-' + Math.random().toString(36).substr(2, 9);
+
+    db.users.create({
+      id: userId,
+      email,
+      name,
+      role: 'DRIVER',
+      companyId: 'c-1'
+    });
+
+    db.drivers.create({
+      id: driverId,
+      name,
+      licenseNumber,
+      status: 'OFF_DUTY',
+      companyId: 'c-1',
+      userId: userId
+    });
+
+    toast({ title: "Driver Added", description: "The driver account has been created successfully." });
+    setIsOpen(false);
     setIsLoading(false);
   }
 
@@ -58,9 +76,7 @@ export default function DriversManagementPage() {
           <DialogContent className="sm:max-w-[425px] bg-card border-border">
             <DialogHeader>
               <DialogTitle className="font-headline">Create Driver Profile</DialogTitle>
-              <DialogDescription>
-                Assign credentials and personal info to a new driver.
-              </DialogDescription>
+              <DialogDescription>Assign credentials and personal info to a new driver.</DialogDescription>
             </DialogHeader>
             <form onSubmit={handleAddDriver} className="space-y-4 pt-4">
               <div className="space-y-2">
@@ -84,13 +100,6 @@ export default function DriversManagementPage() {
                   <Input id="licenseNumber" name="licenseNumber" className="pl-9" required />
                 </div>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="password">Initial Password</Label>
-                <div className="relative">
-                  <ShieldCheck className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                  <Input id="password" name="password" type="password" className="pl-9" required />
-                </div>
-              </div>
               <Button type="submit" className="w-full" disabled={isLoading}>
                 {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plus className="mr-2 h-4 w-4" />}
                 Register Driver
@@ -106,10 +115,7 @@ export default function DriversManagementPage() {
             <CardTitle className="text-lg font-headline">Active Drivers</CardTitle>
             <div className="relative w-full sm:w-72">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search drivers..."
-                className="pl-9 bg-background/50 border-border"
-              />
+              <Input placeholder="Search drivers..." className="pl-9 bg-background/50 border-border" />
             </div>
           </div>
         </CardHeader>
@@ -124,21 +130,17 @@ export default function DriversManagementPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {mockDrivers.length === 0 ? (
+              {drivers.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
-                    No drivers registered yet.
-                  </TableCell>
+                  <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">No drivers registered yet.</TableCell>
                 </TableRow>
               ) : (
-                mockDrivers.map((driver) => (
+                drivers.map((driver) => (
                   <TableRow key={driver.id} className="border-border hover:bg-muted/30">
                     <TableCell className="font-bold">{driver.name}</TableCell>
                     <TableCell className="font-mono text-xs">{driver.licenseNumber}</TableCell>
                     <TableCell>
-                      <Badge variant="outline" className="bg-primary/10 text-primary">
-                        {driver.status}
-                      </Badge>
+                      <Badge variant="outline" className="bg-primary/10 text-primary">{driver.status}</Badge>
                     </TableCell>
                     <TableCell className="text-right">
                       <Button variant="ghost" size="icon">

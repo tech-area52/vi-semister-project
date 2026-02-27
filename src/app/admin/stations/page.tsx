@@ -1,33 +1,47 @@
+
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Plus, Search, Fuel, Loader2, MapPin } from "lucide-react";
-import { mockPetrolPumps } from "@/lib/mock-db";
+import { db } from "@/lib/mock-db";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { createPetrolPumpAction } from '@/app/actions/admin';
 import { useToast } from '@/hooks/use-toast';
 
 export default function StationsPage() {
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [stations, setStations] = useState(db.petrolPumps.getAll());
   const { toast } = useToast();
+
+  useEffect(() => {
+    const handleUpdate = () => setStations(db.petrolPumps.getAll());
+    window.addEventListener('fleetflow_db_update', handleUpdate);
+    return () => window.removeEventListener('fleetflow_db_update', handleUpdate);
+  }, []);
 
   async function handleAdd(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setIsLoading(true);
     const formData = new FormData(event.currentTarget);
-    const result = await createPetrolPumpAction(formData);
-    if (result?.error) {
-      toast({ variant: "destructive", title: "Error", description: result.error });
-    } else {
-      toast({ title: "Station Added" });
-      setIsOpen(false);
-    }
+    const name = formData.get('name') as string;
+    const latitude = parseFloat(formData.get('latitude') as string);
+    const longitude = parseFloat(formData.get('longitude') as string);
+
+    db.petrolPumps.create({
+      id: 'pp-' + Math.random().toString(36).substr(2, 9),
+      name,
+      latitude,
+      longitude,
+      companyId: 'c-1'
+    });
+
+    toast({ title: "Station Added" });
+    setIsOpen(false);
     setIsLoading(false);
   }
 
@@ -75,12 +89,12 @@ export default function StationsPage() {
       </div>
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {mockPetrolPumps.length === 0 ? (
+        {stations.length === 0 ? (
           <Card className="col-span-full border-dashed p-12 text-center text-muted-foreground">
             No fuel stations registered.
           </Card>
         ) : (
-          mockPetrolPumps.map((pump) => (
+          stations.map((pump) => (
             <Card key={pump.id} className="bg-card/40 border-border">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <CardTitle className="text-md font-bold">{pump.name}</CardTitle>

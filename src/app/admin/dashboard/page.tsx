@@ -1,21 +1,31 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Truck, Users, Route, Fuel, TrendingUp, AlertCircle, Clock } from "lucide-react";
-import { mockTrucks, mockUsers, mockAssignments } from "@/lib/mock-db";
+import { db } from "@/lib/mock-db";
 import { Progress } from "@/components/ui/progress";
 
 export default function AdminDashboard() {
   const [mounted, setMounted] = useState(false);
+  const [trucks, setTrucks] = useState(db.trucks.getAll());
+  const [drivers, setDrivers] = useState(db.drivers.getAll());
+  const [assignments, setAssignments] = useState(db.assignments.getAll());
 
   useEffect(() => {
     setMounted(true);
+    const handleUpdate = () => {
+      setTrucks(db.trucks.getAll());
+      setDrivers(db.drivers.getAll());
+      setAssignments(db.assignments.getAll());
+    };
+    window.addEventListener('fleetflow_db_update', handleUpdate);
+    return () => window.removeEventListener('fleetflow_db_update', handleUpdate);
   }, []);
 
-  const activeTrucks = mockTrucks.filter(t => t.status === 'ACTIVE').length;
-  const availableTrucks = mockTrucks.filter(t => t.status === 'AVAILABLE').length;
-  const driversCount = mockUsers.filter(u => u.role === 'DRIVER').length;
+  const activeTrucks = trucks.filter(t => t.status === 'ACTIVE').length;
+  const availableTrucks = trucks.filter(t => t.status === 'AVAILABLE').length;
 
   const stats = [
     {
@@ -28,7 +38,7 @@ export default function AdminDashboard() {
     },
     {
       title: "Fleet Availability",
-      value: `${availableTrucks}/${mockTrucks.length}`,
+      value: `${availableTrucks}/${trucks.length}`,
       description: "Available for dispatch",
       icon: Truck,
       color: "text-accent",
@@ -36,7 +46,7 @@ export default function AdminDashboard() {
     },
     {
       title: "Active Drivers",
-      value: driversCount.toString(),
+      value: drivers.length.toString(),
       description: "On-duty personnel",
       icon: Users,
       color: "text-blue-400",
@@ -90,7 +100,7 @@ export default function AdminDashboard() {
             <CardDescription>Visualizing delivery progress across active routes.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
-            {mockAssignments.map((a) => (
+            {assignments.slice(0, 3).map((a) => (
               <div key={a.id} className="space-y-2">
                 <div className="flex justify-between text-sm">
                   <div className="flex items-center gap-2">
@@ -108,6 +118,7 @@ export default function AdminDashboard() {
                 </div>
               </div>
             ))}
+            {assignments.length === 0 && <p className="text-center text-muted-foreground py-4">No active assignments.</p>}
           </CardContent>
         </Card>
 

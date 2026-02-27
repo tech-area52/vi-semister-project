@@ -1,22 +1,29 @@
+
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Plus, Search, Truck as TruckIcon, MoreVertical, Loader2, Trash2 } from "lucide-react";
-import { mockTrucks } from "@/lib/mock-db";
+import { db } from "@/lib/mock-db";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { createTruckAction, deleteTruckAction } from '@/app/actions/admin';
 import { useToast } from '@/hooks/use-toast';
 
 export default function FleetManagementPage() {
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [trucks, setTrucks] = useState(db.trucks.getAll());
   const { toast } = useToast();
+
+  useEffect(() => {
+    const handleUpdate = () => setTrucks(db.trucks.getAll());
+    window.addEventListener('fleetflow_db_update', handleUpdate);
+    return () => window.removeEventListener('fleetflow_db_update', handleUpdate);
+  }, []);
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -31,24 +38,28 @@ export default function FleetManagementPage() {
     event.preventDefault();
     setIsLoading(true);
     const formData = new FormData(event.currentTarget);
-    const result = await createTruckAction(formData);
-    if (result?.error) {
-      toast({ variant: "destructive", title: "Error", description: result.error });
-    } else {
-      toast({ title: "Truck Added", description: "The truck has been added to the fleet." });
-      setIsOpen(false);
-    }
+    const plateNumber = formData.get('plateNumber') as string;
+    const model = formData.get('model') as string;
+    const capacity = parseInt(formData.get('capacity') as string);
+
+    db.trucks.create({
+      id: 't-' + Math.random().toString(36).substr(2, 9),
+      plateNumber,
+      model,
+      capacity,
+      status: 'AVAILABLE',
+      companyId: 'c-1'
+    });
+
+    toast({ title: "Truck Added", description: "The truck has been added to the fleet." });
+    setIsOpen(false);
     setIsLoading(false);
   }
 
   async function handleDelete(id: string) {
     if (!confirm('Are you sure you want to remove this truck?')) return;
-    const result = await deleteTruckAction(id);
-    if (result?.error) {
-      toast({ variant: "destructive", title: "Error", description: result.error });
-    } else {
-      toast({ title: "Truck Removed" });
-    }
+    db.trucks.delete(id);
+    toast({ title: "Truck Removed" });
   }
 
   return (
@@ -114,12 +125,12 @@ export default function FleetManagementPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {mockTrucks.length === 0 ? (
+              {trucks.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">No trucks in fleet.</TableCell>
                 </TableRow>
               ) : (
-                mockTrucks.map((truck) => (
+                trucks.map((truck) => (
                   <TableRow key={truck.id} className="border-border hover:bg-muted/30">
                     <TableCell className="font-bold">{truck.plateNumber}</TableCell>
                     <TableCell>

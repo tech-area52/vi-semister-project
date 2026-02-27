@@ -1,0 +1,491 @@
+{
+  "entities": {
+    "Company": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Company",
+      "type": "object",
+      "description": "Represents a transport company managing the fleet and drivers.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Company entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The official name of the company."
+        },
+        "contactInfo": {
+          "type": "string",
+          "description": "General contact information for the company."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the company record was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the company record was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "contactInfo",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user account within the system, used for login and role-based access.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "email": {
+          "type": "string",
+          "description": "The unique email address of the user, used for login.",
+          "format": "email"
+        },
+        "role": {
+          "type": "string",
+          "description": "The role of the user, determining their access level (ADMIN or DRIVER)."
+        },
+        "companyId": {
+          "type": "string",
+          "description": "Reference to the Company this user belongs to. (Relationship: Company 1:N User)"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the user account was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the user account was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "role",
+        "companyId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Driver": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Driver",
+      "type": "object",
+      "description": "Represents a driver employed by the transport company, detailing their personal and license information.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Driver entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The full name of the driver."
+        },
+        "licenseNumber": {
+          "type": "string",
+          "description": "The unique license number of the driver."
+        },
+        "status": {
+          "type": "string",
+          "description": "The current employment status of the driver (e.g., ACTIVE, INACTIVE)."
+        },
+        "companyId": {
+          "type": "string",
+          "description": "Reference to the Company this driver works for. (Relationship: Company 1:N Driver)"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User account associated with this driver profile. (Relationship: User 1:1 Driver)"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the driver record was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the driver record was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "licenseNumber",
+        "status",
+        "companyId",
+        "userId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Truck": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Truck",
+      "type": "object",
+      "description": "Represents a truck in the fleet, including its specifications and identifying information.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Truck entity."
+        },
+        "truckNumber": {
+          "type": "string",
+          "description": "A unique identifying number or license plate for the truck."
+        },
+        "capacity": {
+          "type": "number",
+          "description": "The cargo capacity of the truck."
+        },
+        "companyId": {
+          "type": "string",
+          "description": "Reference to the Company that owns this truck. (Relationship: Company 1:N Truck)"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the truck record was created.",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the truck record was last updated.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "truckNumber",
+        "capacity",
+        "companyId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Assignment": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Assignment",
+      "type": "object",
+      "description": "Records an active or past assignment of a truck to a specific driver.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Assignment entity."
+        },
+        "driverId": {
+          "type": "string",
+          "description": "Reference to the Driver assigned. (Relationship: Driver 1:N Assignment)"
+        },
+        "truckId": {
+          "type": "string",
+          "description": "Reference to the Truck assigned. (Relationship: Truck 1:N Assignment)"
+        },
+        "assignedDate": {
+          "type": "string",
+          "description": "The date and time when the assignment began.",
+          "format": "date-time"
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Indicates if the assignment is currently active."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the assignment record was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "driverId",
+        "truckId",
+        "assignedDate",
+        "active",
+        "createdAt"
+      ]
+    },
+    "Location": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Location",
+      "type": "object",
+      "description": "Stores real-time or historical geographical location data for a truck.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Location entity."
+        },
+        "truckId": {
+          "type": "string",
+          "description": "Reference to the Truck whose location is being recorded. (Relationship: Truck 1:N Location)"
+        },
+        "latitude": {
+          "type": "number",
+          "description": "The geographical latitude of the truck's location."
+        },
+        "longitude": {
+          "type": "number",
+          "description": "The geographical longitude of the truck's location."
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "The date and time when this location was recorded.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "truckId",
+        "latitude",
+        "longitude",
+        "timestamp"
+      ]
+    },
+    "PetrolPump": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "PetrolPump",
+      "type": "object",
+      "description": "Manages details and locations of petrol pumps (fuel stations) relevant to the company's operations.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the PetrolPump entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the petrol pump."
+        },
+        "latitude": {
+          "type": "number",
+          "description": "The geographical latitude of the petrol pump."
+        },
+        "longitude": {
+          "type": "number",
+          "description": "The geographical longitude of the petrol pump."
+        },
+        "companyId": {
+          "type": "string",
+          "description": "Reference to the Company this petrol pump is associated with. (Relationship: Company 1:N PetrolPump)"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "latitude",
+        "longitude",
+        "companyId"
+      ]
+    },
+    "Salary": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Salary",
+      "type": "object",
+      "description": "Records salary details for a driver for a specific month.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Salary entity."
+        },
+        "driverId": {
+          "type": "string",
+          "description": "Reference to the Driver receiving the salary. (Relationship: Driver 1:N Salary)"
+        },
+        "baseSalary": {
+          "type": "number",
+          "description": "The base salary amount for the driver."
+        },
+        "bonus": {
+          "type": "number",
+          "description": "Any bonus amount paid to the driver for the month."
+        },
+        "month": {
+          "type": "string",
+          "description": "The month for which the salary is recorded (e.g., 'YYYY-MM')."
+        }
+      },
+      "required": [
+        "id",
+        "driverId",
+        "baseSalary",
+        "bonus",
+        "month"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/companies/{companyId}",
+        "definition": {
+          "entityName": "Company",
+          "schema": {
+            "$ref": "#/backend/entities/Company"
+          },
+          "description": "Top-level collection for all company records. Each document represents a unique transport company. Access is restricted to users belonging to the respective company, typically ADMINs."
+        }
+      },
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Collection for all user profiles. Each document stores user authentication details, company association, and role. The `userId` matches `request.auth.uid` for direct user profile access. Includes denormalized 'companyId' and 'role' for authorization independence.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user, corresponding to `request.auth.uid`."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/companies/{companyId}/drivers/{driverId}",
+        "definition": {
+          "entityName": "Driver",
+          "schema": {
+            "$ref": "#/backend/entities/Driver"
+          },
+          "description": "Subcollection for drivers associated with a specific company. Each document represents a driver profile. Includes denormalized 'companyId' for authorization independence.",
+          "params": [
+            {
+              "name": "companyId",
+              "description": "The unique identifier of the company this driver belongs to."
+            },
+            {
+              "name": "driverId",
+              "description": "The unique identifier for the driver."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/companies/{companyId}/trucks/{truckId}",
+        "definition": {
+          "entityName": "Truck",
+          "schema": {
+            "$ref": "#/backend/entities/Truck"
+          },
+          "description": "Subcollection for trucks owned by a specific company. Each document represents a truck in the fleet. Includes denormalized 'companyId' for authorization independence.",
+          "params": [
+            {
+              "name": "companyId",
+              "description": "The unique identifier of the company this truck belongs to."
+            },
+            {
+              "name": "truckId",
+              "description": "The unique identifier for the truck."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/companies/{companyId}/assignments/{assignmentId}",
+        "definition": {
+          "entityName": "Assignment",
+          "schema": {
+            "$ref": "#/backend/entities/Assignment"
+          },
+          "description": "Subcollection for truck-driver assignments within a company. Includes denormalized 'companyId' for authorization independence, allowing direct rule checks without `get()` on parent `Driver` or `Truck` documents.",
+          "params": [
+            {
+              "name": "companyId",
+              "description": "The unique identifier of the company to which this assignment belongs."
+            },
+            {
+              "name": "assignmentId",
+              "description": "The unique identifier for the assignment record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/companies/{companyId}/trucks/{truckId}/locations/{locationId}",
+        "definition": {
+          "entityName": "Location",
+          "schema": {
+            "$ref": "#/backend/entities/Location"
+          },
+          "description": "Nested subcollection storing real-time or historical location data for a specific truck. Includes denormalized 'companyId' and 'truckId' for authorization independence, enabling direct rule checks.",
+          "params": [
+            {
+              "name": "companyId",
+              "description": "The unique identifier of the company that owns the truck."
+            },
+            {
+              "name": "truckId",
+              "description": "The unique identifier of the truck whose location is being recorded."
+            },
+            {
+              "name": "locationId",
+              "description": "The unique identifier for the location record."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/companies/{companyId}/petrolPumps/{petrolPumpId}",
+        "definition": {
+          "entityName": "PetrolPump",
+          "schema": {
+            "$ref": "#/backend/entities/PetrolPump"
+          },
+          "description": "Subcollection for petrol pumps associated with a specific company. Includes denormalized 'companyId' for authorization independence.",
+          "params": [
+            {
+              "name": "companyId",
+              "description": "The unique identifier of the company this petrol pump is associated with."
+            },
+            {
+              "name": "petrolPumpId",
+              "description": "The unique identifier for the petrol pump."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/companies/{companyId}/drivers/{driverId}/salaries/{salaryId}",
+        "definition": {
+          "entityName": "Salary",
+          "schema": {
+            "$ref": "#/backend/entities/Salary"
+          },
+          "description": "Nested subcollection for salary records of a specific driver within a company. Includes denormalized 'companyId' and 'driverId' for authorization independence, facilitating direct rule checks for both company ADMINs and individual drivers.",
+          "params": [
+            {
+              "name": "companyId",
+              "description": "The unique identifier of the company that employs the driver."
+            },
+            {
+              "name": "driverId",
+              "description": "The unique identifier of the driver receiving the salary."
+            },
+            {
+              "name": "salaryId",
+              "description": "The unique identifier for the salary record."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to provide secure, scalable, and debuggable authorization rules by strictly adhering to the core design principles and strategy mandates. The overarching strategy is to segregate data by company ownership and denormalize authorization context where necessary to achieve Authorization Independence.\n\n**Authorization Independence (CRITICAL):**\nThis design prioritizes eliminating `get()` calls in security rules, particularly those that traverse up a hierarchy to fetch authorization context (e.g., getting a parent document's `companyId`).\n*   **User Document for Primary Auth Context:** The `/users/{userId}` document is the primary source of a user's `companyId` and `role`. While rules will use a `get()` call to fetch the *current user's own* profile (`get(/users/$(request.auth.uid))`), this is a controlled and standard DBAC pattern. It's a single, predictable read for the authenticated user's profile and does not create complex, multi-hop dependencies between application data entities.\n*   **Denormalization:** For all subcollections (`Assignments`, `Locations`, `Salaries`) whose access is ultimately governed by a `companyId` or `driverId` that is not directly in their path, the relevant `companyId` is denormalized into the document itself. For example, `Assignment`, `Location`, and `Salary` documents will include a `companyId` field, even though they are nested under a `truckId` or `driverId` which *also* belongs to a company. This ensures that any authorization rule can directly check `resource.data.companyId` without needing to fetch the parent `Truck` or `Driver` document. This allows for atomic writes and simplified rules that don't rely on `get()` operations for entity-to-entity authorization context.\n\n**QAPs (Rules are not Filters):**\nThe structure inherently supports secure `list` operations by enforcing structural segregation and clear ownership:\n*   **Company-Scoped Data:** All major entities (`Drivers`, `Trucks`, `Assignments`, `PetrolPumps`, `Locations`, `Salaries`) are nested under `/companies/{companyId}/...`. This means any `list` query must specify the `companyId` wildcard, which can then be matched against the authenticated user's `companyId` (obtained from `/users/{userId}`). This ensures that a user can only query data belonging to their company.\n*   **Driver-Specific Data:** `Locations` are nested under `trucks` and `Salaries` are nested under `drivers`. This allows for efficient queries like `db.collection('companies/{companyId}/trucks/{truckId}/locations')` or `db.collection('companies/{companyId}/drivers/{driverId}/salaries')`. Security rules can then further restrict `list` access: for drivers, they would only be able to list their *own* salaries (`resource.data.driverId == request.auth.uid`) or locations for trucks they are assigned to (which would require a `where('truckId', '==', myTruckId)` filter combined with a rule check).\n*   **Homogeneous Security Posture:** Each collection and subcollection (e.g., `/companies/{companyId}/drivers`) is designed to contain documents that share the same security requirements. This avoids mixing public and private data in the same collection, simplifying rule logic significantly. For instance, all drivers within a company can be managed by ADMINs of that company.\n\n**Structural Segregation:**\n*   Data is primarily segregated by `companyId`. This creates distinct data silos for each company, enhancing security and manageability.\n*   Further segregation places `Locations` under `Trucks` and `Salaries` under `Drivers`, reflecting their logical dependencies and optimizing queries for related data. For example, to find all locations for a specific truck, the path already provides the context.\n\n**Access Modeling:**\n*   **Path-Based Ownership:** `/users/{userId}` is the canonical path for user-specific, private data. `companyId` is a critical part of the path for all company-specific resources, making authorization intuitive.\n*   **Global Roles (DBAC):** The `role` field on the `/users/{userId}` document (`ADMIN` or `DRIVER`) will be used for role-based access control. Rules will check this role to grant appropriate permissions (e.g., ADMINs can manage all company resources, DRIVERs have limited self-access).\n\nThis design leverages Firestore's hierarchical nature to simplify security rules, making them easier to write, understand, and debug, while ensuring data integrity and strict authorization boundaries."
+  }
+}

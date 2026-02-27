@@ -10,7 +10,7 @@ export type UserPayload = {
 
 /**
  * Static session provider for UI components.
- * Authentication logic removed as requested.
+ * Authentication logic removed to ensure stability and direct access.
  */
 export async function getSession(): Promise<UserPayload | null> {
   const admin = mockUsers.find(u => u.role === 'ADMIN');

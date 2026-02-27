@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 export function middleware(request: NextRequest) {
-  // Authentication disabled to resolve redirection issues.
-  // All routes are now accessible.
+  // Passthrough middleware to avoid infinite redirect loops
   return NextResponse.next();
 }
 

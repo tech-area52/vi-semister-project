@@ -7,7 +7,6 @@ import { Separator } from '@/components/ui/separator';
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
 
-  // Session is now static, no redirect to login.
   return (
     <SidebarProvider>
       <AppSidebar user={session!} />

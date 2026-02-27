@@ -1,4 +1,6 @@
-import { getSession } from '@/lib/auth';
+"use client";
+
+import { useState, useEffect } from 'react';
 import { db, mockAssignments, mockTrucks, mockSalaries, mockPetrolPumps } from '@/lib/mock-db';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -6,11 +8,17 @@ import { Truck, MapPin, Fuel, DollarSign, Route, Clock, Navigation } from "lucid
 import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
-export default async function DriverDashboard() {
-  const session = await getSession();
-  if (!session) return null;
+export default function DriverDashboard() {
+  const [mounted, setMounted] = useState(false);
+  
+  // Static driver session for demo
+  const driverUser = { id: 'u-driver', name: 'John Driver' };
 
-  const driver = db.drivers.findByUserId(session.id);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const driver = db.drivers.findByUserId(driverUser.id);
   const activeAssignment = mockAssignments.find(a => a.driverId === driver?.id && a.active);
   const assignedTruck = mockTrucks.find(t => t.id === activeAssignment?.truckId);
   const mySalaries = mockSalaries.filter(s => s.driverId === driver?.id).sort((a, b) => b.month.localeCompare(a.month));
@@ -21,7 +29,7 @@ export default async function DriverDashboard() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-3xl font-bold font-headline tracking-tight">Welcome, {session.name}</h2>
+          <h2 className="text-3xl font-bold font-headline tracking-tight">Welcome, {driverUser.name}</h2>
           <p className="text-muted-foreground">Stay safe on the road today.</p>
         </div>
         {activeAssignment && (
@@ -66,8 +74,10 @@ export default async function DriverDashboard() {
                   </div>
                   <Progress value={64} className="h-2" />
                   <div className="flex justify-between text-[10px] text-muted-foreground">
-                    <span className="flex items-center gap-1"><Clock className="size-3" /> Started: {new Date(activeAssignment.startTime).toLocaleTimeString()}</span>
-                    <span>ETA: {new Date(activeAssignment.expectedEndTime).toLocaleTimeString()}</span>
+                    <span className="flex items-center gap-1">
+                      <Clock className="size-3" /> Started: {mounted ? new Date(activeAssignment.startTime).toLocaleTimeString() : '--'}
+                    </span>
+                    <span>ETA: {mounted ? new Date(activeAssignment.expectedEndTime).toLocaleTimeString() : '--'}</span>
                   </div>
                 </div>
               </div>

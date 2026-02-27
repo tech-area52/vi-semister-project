@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -17,7 +17,12 @@ import { useToast } from '@/hooks/use-toast';
 export default function AssignmentsPage() {
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const { toast } = useToast();
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const availableDrivers = mockDrivers.filter(d => d.status === 'OFF_DUTY');
   const availableTrucks = mockTrucks.filter(t => t.status === 'AVAILABLE');
@@ -134,7 +139,7 @@ export default function AssignmentsPage() {
                       <Badge variant="outline" className="bg-primary/10 text-primary">{a.status}</Badge>
                     </TableCell>
                     <TableCell className="text-right text-xs text-muted-foreground">
-                      {new Date(a.startTime).toLocaleDateString()}
+                      {mounted ? new Date(a.startTime).toLocaleDateString() : '--'}
                     </TableCell>
                   </TableRow>
                 ))

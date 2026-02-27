@@ -1,9 +1,18 @@
+"use client";
+
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Truck, Users, Route, Fuel, TrendingUp, AlertCircle, Clock } from "lucide-react";
 import { mockTrucks, mockUsers, mockAssignments } from "@/lib/mock-db";
 import { Progress } from "@/components/ui/progress";
 
 export default function AdminDashboard() {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   const activeTrucks = mockTrucks.filter(t => t.status === 'ACTIVE').length;
   const availableTrucks = mockTrucks.filter(t => t.status === 'AVAILABLE').length;
   const driversCount = mockUsers.filter(u => u.role === 'DRIVER').length;
@@ -92,8 +101,10 @@ export default function AdminDashboard() {
                 </div>
                 <Progress value={85} className="h-2 bg-muted" />
                 <div className="flex justify-between text-[10px] uppercase text-muted-foreground font-bold">
-                  <span className="flex items-center gap-1"><Clock className="size-3" /> Started: {new Date(a.startTime).toLocaleTimeString()}</span>
-                  <span>ETA: {new Date(a.expectedEndTime).toLocaleTimeString()}</span>
+                  <span className="flex items-center gap-1">
+                    <Clock className="size-3" /> Started: {mounted ? new Date(a.startTime).toLocaleTimeString() : '--'}
+                  </span>
+                  <span>ETA: {mounted ? new Date(a.expectedEndTime).toLocaleTimeString() : '--'}</span>
                 </div>
               </div>
             ))}

@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { db, Driver, Truck as TruckType, Assignment, PetrolPump, Salary, subscribeToUpdates } from '@/lib/mock-db';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Truck, MapPin, Fuel, DollarSign, Route, Clock, Navigation, Zap, Calendar, CheckCircle2, Play, User as UserIcon, Phone, History, PowerOff, ArrowRight, ShieldCheck } from "lucide-react";
+import { Truck, MapPin, Fuel, DollarSign, Route, Clock, Navigation, Zap, Calendar, CheckCircle2, Play, User as UserIcon, Phone, History, PowerOff, ArrowRight, ShieldCheck, Loader2 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
@@ -19,19 +19,27 @@ export default function DriverDashboard() {
   const [trucks, setTrucks] = useState<TruckType[]>([]);
   const [salaries, setSalaries] = useState<Salary[]>([]);
   const [pumps, setPumps] = useState<PetrolPump[]>([]);
+  const [isInitialSyncing, setIsInitialSyncing] = useState(true);
   const { toast } = useToast();
 
   const getCookie = (name: string) => {
     if (typeof document === 'undefined') return null;
-    const value = `; ${document.cookie}`;
-    const parts = value.split(`; ${name}=`);
-    if (parts.length === 2) return decodeURIComponent(parts.pop()?.split(';').shift() || '');
+    const nameEQ = name + "=";
+    const ca = document.cookie.split(';');
+    for (let i = 0; i < ca.length; i++) {
+      let c = ca[i];
+      while (c.charAt(0) === ' ') c = c.substring(1, c.length);
+      if (c.indexOf(nameEQ) === 0) return decodeURIComponent(c.substring(nameEQ.length, c.length));
+    }
     return null;
   };
 
   const syncData = useCallback(() => {
     const sessionId = getCookie('fleetflow_session_id');
-    if (!sessionId) return;
+    if (!sessionId) {
+      setIsInitialSyncing(false);
+      return;
+    }
 
     const allDrivers = db.drivers.getAll();
     const allTrucks = db.trucks.getAll();
@@ -39,6 +47,7 @@ export default function DriverDashboard() {
     const allSalaries = db.salaries.getAll();
     const allPumps = db.petrolPumps.getAll();
 
+    // Match by userId stored in session cookie
     const driver = allDrivers.find(d => d.userId === sessionId);
     
     setCurrentDriver(driver || null);
@@ -46,6 +55,7 @@ export default function DriverDashboard() {
     setTrucks(allTrucks);
     setSalaries(allSalaries);
     setPumps(allPumps);
+    setIsInitialSyncing(false);
   }, []);
 
   useEffect(() => {
@@ -54,14 +64,6 @@ export default function DriverDashboard() {
     const unsubscribe = subscribeToUpdates(syncData);
     return () => unsubscribe();
   }, [syncData]);
-
-  if (!mounted) return null;
-
-  const activeAssignment = assignments.find(a => a.driverId === currentDriver?.id && a.status !== 'COMPLETED');
-  const assignmentHistory = assignments.filter(a => a.driverId === currentDriver?.id).sort((a, b) => b.startTime.localeCompare(a.startTime));
-  const assignedTruck = trucks.find(t => t.id === activeAssignment?.truckId);
-  const mySalaries = salaries.filter(s => s.driverId === currentDriver?.id).sort((a, b) => b.month.localeCompare(a.month));
-  const nearbyPumps = pumps.slice(0, 3);
 
   const handleUpdateStatus = (status: 'IN_TRANSIT' | 'COMPLETED') => {
     if (!activeAssignment || !currentDriver) return;
@@ -84,12 +86,20 @@ export default function DriverDashboard() {
   };
 
   const handleToggleDuty = (checked: boolean) => {
-    if (!currentDriver) {
-      toast({ variant: "destructive", title: "Error", description: "Driver profile not found." });
+    // Robust check for current driver
+    const sessionId = getCookie('fleetflow_session_id');
+    const driverToUpdate = currentDriver || (sessionId ? db.drivers.findByUserId(sessionId) : null);
+
+    if (!driverToUpdate) {
+      toast({ 
+        variant: "destructive", 
+        title: "Session Error", 
+        description: "Driver profile not found. Please try re-selecting your profile from the landing page." 
+      });
       return;
     }
 
-    if (currentDriver.status === 'IN_TRANSIT') {
+    if (driverToUpdate.status === 'IN_TRANSIT') {
       toast({ 
         variant: "destructive", 
         title: "Action Restricted", 
@@ -99,7 +109,7 @@ export default function DriverDashboard() {
     }
 
     const newStatus = checked ? 'ACTIVE' : 'OFF_DUTY';
-    db.drivers.update(currentDriver.id, { status: newStatus });
+    db.drivers.update(driverToUpdate.id, { status: newStatus });
     
     toast({ 
       title: checked ? "Duty Started" : "Duty Ended", 
@@ -107,6 +117,19 @@ export default function DriverDashboard() {
     });
   };
 
+  if (!mounted || isInitialSyncing) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <Loader2 className="size-8 text-primary animate-spin" />
+      </div>
+    );
+  }
+
+  const activeAssignment = assignments.find(a => a.driverId === currentDriver?.id && a.status !== 'COMPLETED');
+  const assignmentHistory = assignments.filter(a => a.driverId === currentDriver?.id).sort((a, b) => b.startTime.localeCompare(a.startTime));
+  const assignedTruck = trucks.find(t => t.id === activeAssignment?.truckId);
+  const mySalaries = salaries.filter(s => s.driverId === currentDriver?.id).sort((a, b) => b.month.localeCompare(a.month));
+  const nearbyPumps = pumps.slice(0, 3);
   const isOnDuty = currentDriver?.status === 'ACTIVE' || currentDriver?.status === 'IN_TRANSIT';
 
   return (

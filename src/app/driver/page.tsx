@@ -11,7 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Button } from "@/components/ui/button";
 import { useToast } from '@/hooks/use-toast';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { MapComponent } from "@/components/fleet/map-component";
 
@@ -195,11 +195,11 @@ export default function DriverDashboard() {
                         </p>
                         <div className="flex flex-col gap-1.5 overflow-hidden">
                            <div className="flex items-center justify-between gap-3 min-w-0">
-                             <span className="text-[10px] font-bold text-muted-foreground uppercase shrink-0">From</span>
+                             <span className="text-[10px] font-bold text-muted-foreground uppercase shrink-0">From :</span>
                              <span className="text-xs font-bold text-white truncate text-right">{activeAssignment.origin}</span>
                            </div>
                            <div className="flex items-center justify-between gap-3 min-w-0">
-                             <span className="text-[10px] font-bold text-muted-foreground uppercase shrink-0">To</span>
+                             <span className="text-[10px] font-bold text-muted-foreground uppercase shrink-0">To :</span>
                              <span className="text-sm font-bold text-accent truncate text-right">{activeAssignment.destination}</span>
                            </div>
                         </div>
@@ -278,25 +278,63 @@ export default function DriverDashboard() {
                     </Button>
                   )}
                   {activeAssignment.status === 'IN_TRANSIT' && (
-                    <AlertDialog>
-                      <AlertDialogTrigger asChild>
+                    <Dialog>
+                      <DialogTrigger asChild>
                         <Button className="flex-1 bg-emerald-600 hover:bg-emerald-700 font-bold h-12">
                           <CheckCircle2 className="mr-2 h-4 w-4" /> Log Destination Arrival
                         </Button>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent className="bg-card border-border">
-                        <AlertDialogHeader>
-                          <AlertDialogTitle className="text-white font-headline">Confirm Destination Arrival?</AlertDialogTitle>
-                          <AlertDialogDescription className="text-muted-foreground">
-                            This will mark the assignment as complete and notify Dispatch center.
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel className="border-border">Cancel</AlertDialogCancel>
-                          <AlertDialogAction onClick={() => handleUpdateStatus('COMPLETED')} className="bg-emerald-600 hover:bg-emerald-700">Confirm</AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
+                      </DialogTrigger>
+                      <DialogContent className="bg-card border-border sm:max-w-2xl overflow-hidden p-0 gap-0">
+                        <DialogHeader className="sr-only">
+                          <DialogTitle>Confirm Arrival</DialogTitle>
+                          <DialogDescription>Review route and confirm arrival at destination.</DialogDescription>
+                        </DialogHeader>
+                        <div className="h-[300px] w-full relative">
+                          <MapComponent focusLocation={activeAssignment.destination} />
+                          {/* Simulated Route Visual */}
+                          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                            <div className="w-1/2 h-0.5 bg-primary/40 border-t-2 border-dashed border-primary/50 rotate-[-15deg] shadow-[0_0_15px_rgba(25,118,210,0.3)]" />
+                          </div>
+                          <div className="absolute top-4 left-4 z-20">
+                             <Badge className="bg-emerald-600 text-white font-headline px-4 py-2 shadow-2xl border-none">
+                               DESTINATION REACHED
+                             </Badge>
+                          </div>
+                        </div>
+                        <div className="p-6 space-y-6">
+                          <div className="flex items-center justify-between">
+                            <div className="space-y-1">
+                              <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest leading-none">Trip Overview</p>
+                              <div className="flex items-center gap-2 pt-1">
+                                <span className="text-xs font-bold text-white">{activeAssignment.origin}</span>
+                                <ArrowRight className="size-3 text-primary" />
+                                <span className="text-sm font-black text-emerald-500">{activeAssignment.destination}</span>
+                              </div>
+                            </div>
+                            <div className="text-right">
+                               <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest leading-none">Truck ID</p>
+                               <p className="text-sm font-mono font-bold text-primary pt-1">{assignedTruck?.plateNumber}</p>
+                            </div>
+                          </div>
+                          
+                          <p className="text-xs text-muted-foreground leading-relaxed bg-muted/30 p-4 rounded-xl border border-border">
+                            By confirming, you verify that vehicle <b>{assignedTruck?.plateNumber}</b> has reached the final destination and is ready for inspection. Your session status will automatically revert to <b>Active (On Break)</b>.
+                          </p>
+                          
+                          <div className="flex gap-3 pt-2">
+                             <DialogClose asChild>
+                               <Button variant="outline" className="flex-1 border-border font-bold">Stay on Route</Button>
+                             </DialogClose>
+                             <Button 
+                               onClick={() => handleUpdateStatus('COMPLETED')} 
+                               className="flex-1 bg-emerald-600 hover:bg-emerald-700 font-bold"
+                             >
+                               Confirm Arrival
+                             </Button>
+                          </div>
+                        </div>
+                      </DialogContent>
+                    </Dialog>
                   )}
                 </div>
               </div>

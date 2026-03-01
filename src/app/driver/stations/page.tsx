@@ -3,9 +3,12 @@
 
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Fuel, MapPin, Navigation, Search } from "lucide-react";
+import { Fuel, MapPin, Navigation, Search, ArrowRight } from "lucide-react";
 import { db, PetrolPump, subscribeToUpdates } from "@/lib/mock-db";
 import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { MapComponent } from "@/components/fleet/map-component";
+import { Badge } from "@/components/ui/badge";
 
 export default function DriverStationsPage() {
   const [mounted, setMounted] = useState(false);
@@ -77,10 +80,48 @@ export default function DriverStationsPage() {
                   </div>
                 </div>
                 
-                <button className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-primary/10 text-primary text-xs font-black uppercase tracking-widest hover:bg-primary hover:text-white transition-all">
-                  <Navigation className="size-4" />
-                  Navigate to Station
-                </button>
+                <Dialog>
+                  <DialogTrigger asChild>
+                    <button className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-primary/10 text-primary text-xs font-black uppercase tracking-widest hover:bg-primary hover:text-white transition-all">
+                      <Navigation className="size-4" />
+                      Navigate to Station
+                    </button>
+                  </DialogTrigger>
+                  <DialogContent className="bg-card border-border sm:max-w-2xl overflow-hidden p-0 gap-0">
+                    <div className="h-[400px] w-full relative">
+                      <MapComponent focusLocation={pump.name} />
+                      <div className="absolute top-4 left-4 z-20">
+                        <Badge className="bg-card/80 backdrop-blur text-white font-headline px-4 py-2 border-border shadow-2xl uppercase tracking-widest text-[10px]">
+                          Station Navigation
+                        </Badge>
+                      </div>
+                    </div>
+                    <div className="p-6 space-y-6 bg-card border-t border-border">
+                      <div className="flex flex-col sm:flex-row gap-6 items-center">
+                        <div className="flex-1 space-y-1 w-full">
+                          <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">Fuel Station Name</p>
+                          <p className="text-xl font-black text-white p-4 rounded-lg border border-border bg-background/50">{pump.name}</p>
+                        </div>
+                        <div className="flex flex-1 space-y-1 w-full">
+                           <div className="w-full">
+                             <p className="text-[10px] font-black text-accent uppercase tracking-[0.2em]">GPS Coordinates</p>
+                             <p className="text-lg font-mono font-bold text-accent p-4 rounded-lg border border-accent/20 bg-accent/5">
+                                {pump.latitude.toFixed(4)}° N, {pump.longitude.toFixed(4)}° E
+                             </p>
+                           </div>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-3 p-4 rounded-xl bg-primary/5 border border-primary/20">
+                         <div className="p-2 rounded-lg bg-primary/10">
+                            <Fuel className="size-5 text-primary" />
+                         </div>
+                         <p className="text-xs text-muted-foreground leading-relaxed">
+                           This station is a verified partner in the <b>Smart Fleet Network</b>. Ensure you record your fuel transaction ID in the trip log upon departure.
+                         </p>
+                      </div>
+                    </div>
+                  </DialogContent>
+                </Dialog>
               </CardContent>
             </Card>
           ))

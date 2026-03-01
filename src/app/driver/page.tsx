@@ -13,6 +13,7 @@ import { useToast } from '@/hooks/use-toast';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
+import { MapComponent } from "@/components/fleet/map-component";
 
 export default function DriverDashboard() {
   const [mounted, setMounted] = useState(false);
@@ -203,26 +204,40 @@ export default function DriverDashboard() {
                            </div>
                         </div>
                         <div className="mt-2 text-[8px] text-accent font-bold uppercase tracking-widest opacity-0 group-hover/route:opacity-100 transition-opacity">
-                          View Full Route →
+                          View Live Map →
                         </div>
                       </div>
                     </DialogTrigger>
-                    <DialogContent className="bg-card border-border sm:max-w-md">
-                      <DialogHeader>
-                        <DialogTitle className="text-white font-headline">Full Mission Route</DialogTitle>
-                        <DialogDescription className="text-muted-foreground">Detailed path for your current assignment.</DialogDescription>
-                      </DialogHeader>
-                      <div className="space-y-6 py-4">
-                        <div className="space-y-1">
-                          <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">Origin (Starting Point)</p>
-                          <p className="text-lg font-bold text-white bg-background/50 p-3 rounded-lg border border-border">{activeAssignment.origin}</p>
+                    <DialogContent className="bg-card border-border sm:max-w-2xl overflow-hidden p-0 gap-0">
+                      <div className="h-[400px] w-full relative">
+                        <MapComponent focusLocation={activeAssignment.destination} />
+                        <div className="absolute top-4 left-4 z-20">
+                           <Badge className="bg-card/80 backdrop-blur text-white font-headline px-4 py-2 border-border shadow-2xl">
+                             LIVE NAVIGATION
+                           </Badge>
                         </div>
-                        <div className="flex justify-center py-2">
-                          <ArrowRight className="size-6 text-primary rotate-90 sm:rotate-0" />
+                      </div>
+                      <div className="p-6 space-y-6 bg-card border-t border-border">
+                        <div className="flex flex-col sm:flex-row gap-8">
+                          <div className="flex-1 space-y-1">
+                            <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">Current Origin</p>
+                            <p className="text-lg font-bold text-white p-3 rounded-lg border border-border bg-background/50">{activeAssignment.origin}</p>
+                          </div>
+                          <div className="flex items-center justify-center">
+                            <ArrowRight className="size-5 text-primary rotate-90 sm:rotate-0 shrink-0" />
+                          </div>
+                          <div className="flex-1 space-y-1">
+                            <p className="text-[10px] font-black text-accent uppercase tracking-[0.2em]">Final Destination</p>
+                            <p className="text-xl font-black text-accent p-4 rounded-lg border border-accent/20 bg-accent/5">{activeAssignment.destination}</p>
+                          </div>
                         </div>
-                        <div className="space-y-1">
-                          <p className="text-[10px] font-black text-accent uppercase tracking-[0.2em]">Final Destination</p>
-                          <p className="text-xl font-black text-accent bg-accent/5 p-4 rounded-lg border border-accent/20">{activeAssignment.destination}</p>
+                        <div className="flex items-center gap-3 p-4 rounded-xl bg-primary/5 border border-primary/20">
+                           <div className="p-2 rounded-lg bg-primary/10">
+                              <Navigation className="size-5 text-primary" />
+                           </div>
+                           <p className="text-xs text-muted-foreground leading-relaxed">
+                             Satellite sync active. Your truck <b>{assignedTruck?.plateNumber}</b> is being tracked in real-time. Optimal route estimated via primary logistics corridors.
+                           </p>
                         </div>
                       </div>
                     </DialogContent>

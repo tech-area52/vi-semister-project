@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from 'react';
@@ -34,6 +35,11 @@ export default function LandingPage() {
 
   const handleEnterPortal = async (userId: string, role: 'ADMIN' | 'DRIVER') => {
     setIsLoading(userId);
+    // Save session to localStorage for robust client-side access
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('fleetflow_current_user_id', userId);
+      localStorage.setItem('fleetflow_current_user_role', role);
+    }
     await setSessionAction(userId, role);
   };
 
@@ -45,6 +51,10 @@ export default function LandingPage() {
 
     if (foundDriver) {
       setIsLoading(foundDriver.id);
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('fleetflow_current_user_id', foundDriver.userId);
+        localStorage.setItem('fleetflow_current_user_role', 'DRIVER');
+      }
       await setSessionAction(foundDriver.userId, 'DRIVER');
     } else {
       toast({
@@ -59,7 +69,6 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#181d21] p-4 lg:p-8 overflow-hidden relative">
-      {/* Background Decorative Elements */}
       <div className="absolute top-0 left-0 w-full h-full opacity-5 pointer-events-none">
         <div className="absolute top-1/4 left-1/4 size-96 rounded-full bg-primary blur-[120px]" />
         <div className="absolute bottom-1/4 right-1/4 size-96 rounded-full bg-accent blur-[120px]" />
@@ -73,7 +82,7 @@ export default function LandingPage() {
             </div>
           </div>
           <h1 className="text-5xl md:text-6xl font-black font-headline tracking-tighter text-white">
-            Smart Fleet <span className="text-primary italic">Management</span>
+            Smart Fleet <span className="text-primary italic">Management System</span>
           </h1>
           <p className="text-lg text-muted-foreground max-w-xl mx-auto font-medium">
             The intelligent transport network manager. Unified dashboard for administrators and real-time support for drivers.
@@ -81,7 +90,6 @@ export default function LandingPage() {
         </div>
 
         <div className="grid md:grid-cols-2 gap-8">
-          {/* Admin Portal Card */}
           <Card className="border-border/50 shadow-2xl bg-card/30 backdrop-blur-3xl hover:border-primary/50 transition-all duration-500 group relative">
             <div className="absolute inset-x-0 -top-px h-px bg-gradient-to-r from-transparent via-primary/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
             <CardHeader className="pb-4">
@@ -114,7 +122,6 @@ export default function LandingPage() {
             </CardContent>
           </Card>
 
-          {/* Driver Portal Card */}
           <Card className="border-border/50 shadow-2xl bg-card/30 backdrop-blur-3xl hover:border-accent/50 transition-all duration-500 group relative">
              <div className="absolute inset-x-0 -top-px h-px bg-gradient-to-r from-transparent via-accent/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
             <CardHeader className="pb-4">
@@ -127,14 +134,13 @@ export default function LandingPage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
-              {/* Personnel ID Search */}
               <div className="space-y-2">
                 <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-3">Personnel ID Lookup</p>
                 <form onSubmit={handleIdSearch} className="flex gap-2">
                   <div className="relative flex-1">
                     <Hash className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                     <Input 
-                      placeholder="Enter Personnel ID (e.g. SF-1234)" 
+                      placeholder="Enter Personnel ID (e.g. SF-9981)" 
                       value={searchId}
                       onChange={(e) => setSearchId(e.target.value)}
                       className="pl-9 bg-background/40 border-border/50 h-12 text-sm font-bold tracking-tight focus:ring-accent"

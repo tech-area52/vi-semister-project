@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useCallback } from 'react';
@@ -22,16 +23,12 @@ export default function DriverDashboard() {
   const [isSyncing, setIsSyncing] = useState(true);
   const { toast } = useToast();
 
-  const getCookie = (name: string) => {
-    if (typeof document === 'undefined') return null;
-    const value = `; ${document.cookie}`;
-    const parts = value.split(`; ${name}=`);
-    if (parts.length === 2) return parts.pop()?.split(';').shift();
-    return null;
-  };
-
   const syncData = useCallback(() => {
-    const sessionId = getCookie('fleetflow_session_id');
+    if (typeof window === 'undefined') return;
+    
+    // Retrieve session from localStorage for better client-side reliability
+    const sessionId = localStorage.getItem('fleetflow_current_user_id');
+    
     if (!sessionId) {
       setIsSyncing(false);
       return;
@@ -43,7 +40,7 @@ export default function DriverDashboard() {
     const allSalaries = db.salaries.getAll();
     const allPumps = db.petrolPumps.getAll();
 
-    // Find the driver linked to the current user session ID
+    // Match by userId (linking the authenticated session to the driver profile)
     const driver = allDrivers.find(d => d.userId === sessionId);
     
     if (driver) {
@@ -82,11 +79,11 @@ export default function DriverDashboard() {
       }
       toast({ title: "Route Started", description: "Safe travels!" });
     }
+    syncData();
   };
 
   const handleToggleDuty = (checked: boolean) => {
-    const sessionId = getCookie('fleetflow_session_id');
-    if (!sessionId || !currentDriver) return;
+    if (!currentDriver) return;
 
     if (currentDriver.status === 'IN_TRANSIT') {
       toast({ 
@@ -105,7 +102,6 @@ export default function DriverDashboard() {
       description: checked ? "You are now available for dispatch." : "You are now Off Duty." 
     });
     
-    // Force a sync to update the UI immediately
     syncData();
   };
 
@@ -126,12 +122,11 @@ export default function DriverDashboard() {
 
   return (
     <div className="space-y-6">
-      {/* Header with Duty Toggle */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-3xl font-bold font-headline tracking-tight text-white">Driver Hub</h2>
+          <h2 className="text-3xl font-bold font-headline tracking-tight text-white">Driver Portal Hub</h2>
           <p className="text-muted-foreground font-medium">
-            {currentDriver ? `Welcome, ${currentDriver.name}` : "Accessing Hub..."}
+            {currentDriver ? `Welcome back, ${currentDriver.name}` : "Accessing Hub..."}
           </p>
         </div>
         <div className="flex items-center gap-4 px-4 py-2 rounded-xl bg-card/60 border border-border">
@@ -151,7 +146,6 @@ export default function DriverDashboard() {
       </div>
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {/* Step 1: Assignment details - visible only when ON DUTY */}
         <Card className="lg:col-span-2 border-primary/20 bg-card/40 backdrop-blur shadow-2xl relative overflow-hidden group">
           <div className="absolute top-0 right-0 p-8 opacity-5 group-hover:opacity-10 transition-opacity">
             <Navigation className="size-48 rotate-12" />
@@ -275,7 +269,6 @@ export default function DriverDashboard() {
           </CardContent>
         </Card>
 
-        {/* Step 2: Driver details - visible only when ON DUTY */}
         <div className="space-y-6">
           <Card className="border-border bg-card/40 backdrop-blur shadow-lg">
             <CardHeader className="pb-3">
@@ -333,7 +326,6 @@ export default function DriverDashboard() {
             </CardContent>
           </Card>
 
-          {/* Fuel Network Card */}
           <Card className="border-border bg-card/40 backdrop-blur shadow-lg">
             <CardHeader className="pb-3">
               <CardTitle className="text-xs font-black uppercase tracking-[0.2em] flex items-center gap-2 text-accent">
@@ -362,7 +354,6 @@ export default function DriverDashboard() {
           </Card>
         </div>
 
-        {/* History and Payroll - Bottom Section */}
         <Card className="lg:col-span-3 border-border bg-card/40 backdrop-blur shadow-lg">
           <CardHeader className="flex flex-row items-center justify-between">
             <div>

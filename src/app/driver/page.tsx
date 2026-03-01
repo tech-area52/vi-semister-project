@@ -416,22 +416,67 @@ export default function DriverDashboard() {
                </TableHeader>
                <TableBody>
                  {assignmentHistory.map((a) => (
-                   <TableRow key={a.id} className="border-border group hover:bg-muted/30">
-                     <TableCell className="min-w-[120px]">
-                       <div className="flex items-center gap-2 text-xs font-bold overflow-hidden">
-                         <span className="text-muted-foreground truncate">{a.origin}</span>
-                         <ArrowRight className="size-3 text-accent shrink-0" />
-                         <span className="text-white truncate">{a.destination}</span>
+                   <Dialog key={a.id}>
+                     <DialogTrigger asChild>
+                       <TableRow className="border-border group hover:bg-muted/30 cursor-pointer">
+                         <TableCell className="min-w-[120px]">
+                           <div className="flex items-center gap-2 text-xs font-bold overflow-hidden">
+                             <span className="text-muted-foreground truncate">{a.origin}</span>
+                             <ArrowRight className="size-3 text-accent shrink-0" />
+                             <span className="text-white truncate">{a.destination}</span>
+                           </div>
+                         </TableCell>
+                         <TableCell className="font-mono text-xs text-primary">{a.truckId}</TableCell>
+                         <TableCell className="text-[10px] text-muted-foreground whitespace-nowrap">
+                           {new Date(a.startTime).toLocaleDateString()}
+                         </TableCell>
+                         <TableCell className="text-right">
+                           <Badge variant="outline" className={`text-[10px] uppercase font-black whitespace-nowrap ${a.status === 'COMPLETED' ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' : 'bg-primary/10 text-primary border-primary/20'}`}>
+                             {a.status}
+                           </Badge>
+                         </TableCell>
+                       </TableRow>
+                     </DialogTrigger>
+                     <DialogContent className="bg-card border-border sm:max-w-2xl overflow-hidden p-0 gap-0">
+                       <div className="h-[300px] w-full relative">
+                         <MapComponent focusLocation={a.destination} />
+                         <div className="absolute top-4 left-4 z-20">
+                            <Badge className="bg-card/80 backdrop-blur text-white font-headline px-4 py-2 border-border shadow-2xl">
+                              HISTORICAL MISSION LOG
+                            </Badge>
+                         </div>
                        </div>
-                     </TableCell>
-                     <TableCell className="font-mono text-xs text-primary">{a.truckId}</TableCell>
-                     <TableCell className="text-[10px] text-muted-foreground whitespace-nowrap">{new Date(a.startTime).toLocaleDateString()}</TableCell>
-                     <TableCell className="text-right">
-                       <Badge variant="outline" className={`text-[10px] uppercase font-black whitespace-nowrap ${a.status === 'COMPLETED' ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' : 'bg-primary/10 text-primary border-primary/20'}`}>
-                         {a.status}
-                       </Badge>
-                     </TableCell>
-                   </TableRow>
+                       <div className="p-6 space-y-6 bg-card border-t border-border">
+                         <div className="flex flex-col sm:flex-row gap-6">
+                           <div className="flex-1 space-y-1">
+                             <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">Route Origin</p>
+                             <p className="text-sm font-bold text-white p-3 rounded-lg border border-border bg-background/50">{a.origin}</p>
+                           </div>
+                           <div className="flex items-center justify-center">
+                             <ArrowRight className="size-4 text-primary shrink-0" />
+                           </div>
+                           <div className="flex-1 space-y-1">
+                             <p className="text-[10px] font-black text-accent uppercase tracking-[0.2em]">Final Destination</p>
+                             <p className="text-sm font-bold text-accent p-3 rounded-lg border border-accent/20 bg-accent/5">{a.destination}</p>
+                           </div>
+                         </div>
+                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 border-t border-border pt-6">
+                            <div className="space-y-1">
+                              <p className="text-[10px] font-black text-muted-foreground uppercase">Vehicle ID</p>
+                              <p className="text-xs font-mono font-bold text-primary">{a.truckId}</p>
+                            </div>
+                            <div className="space-y-1">
+                              <p className="text-[10px] font-black text-muted-foreground uppercase">Started At</p>
+                              <p className="text-xs font-bold text-white">{new Date(a.startTime).toLocaleString()}</p>
+                            </div>
+                            <div className="space-y-1">
+                              <p className="text-[10px] font-black text-muted-foreground uppercase">Status</p>
+                              <p className="text-xs font-bold text-emerald-500">{a.status}</p>
+                            </div>
+                         </div>
+                       </div>
+                     </DialogContent>
+                   </Dialog>
                  ))}
                  {assignmentHistory.length === 0 && (
                     <TableRow>

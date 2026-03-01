@@ -24,13 +24,9 @@ export default function DriverDashboard() {
 
   const getCookie = (name: string) => {
     if (typeof document === 'undefined') return null;
-    const nameEQ = name + "=";
-    const ca = document.cookie.split(';');
-    for (let i = 0; i < ca.length; i++) {
-      let c = ca[i];
-      while (c.charAt(0) === ' ') c = c.substring(1, c.length);
-      if (c.indexOf(nameEQ) === 0) return decodeURIComponent(c.substring(nameEQ.length, c.length));
-    }
+    const value = `; ${document.cookie}`;
+    const parts = value.split(`; ${name}=`);
+    if (parts.length === 2) return parts.pop()?.split(';').shift();
     return null;
   };
 
@@ -50,7 +46,12 @@ export default function DriverDashboard() {
     // Match by userId stored in session cookie
     const driver = allDrivers.find(d => d.userId === sessionId);
     
-    setCurrentDriver(driver || null);
+    if (driver) {
+      setCurrentDriver(driver);
+    } else {
+      console.warn(`Driver with userId ${sessionId} not found in database.`);
+    }
+
     setAssignments(allAssignments);
     setTrucks(allTrucks);
     setSalaries(allSalaries);
@@ -86,9 +87,11 @@ export default function DriverDashboard() {
   };
 
   const handleToggleDuty = (checked: boolean) => {
-    // Robust check for current driver
     const sessionId = getCookie('fleetflow_session_id');
-    const driverToUpdate = currentDriver || (sessionId ? db.drivers.findByUserId(sessionId) : null);
+    if (!sessionId) return;
+
+    // Use current state or look up directly from DB for the most fresh data
+    const driverToUpdate = currentDriver || db.drivers.findByUserId(sessionId);
 
     if (!driverToUpdate) {
       toast({ 

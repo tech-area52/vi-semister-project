@@ -166,7 +166,10 @@ export const db = {
       const drivers = load<Driver[]>('drivers', mockDrivers).filter(d => d.id !== id);
       save('drivers', drivers);
     },
-    findByUserId: (userId: string) => load<Driver[]>('drivers', mockDrivers).find(d => d.userId === userId),
+    findByUserId: (userId: string) => {
+      const drivers = load<Driver[]>('drivers', mockDrivers);
+      return drivers.find(d => d.userId === userId) || null;
+    },
   },
   trucks: {
     getAll: () => load<Truck[]>('trucks', mockTrucks),

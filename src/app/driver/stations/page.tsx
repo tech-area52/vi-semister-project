@@ -88,6 +88,10 @@ export default function DriverStationsPage() {
                     </button>
                   </DialogTrigger>
                   <DialogContent className="bg-card border-border sm:max-w-2xl overflow-hidden p-0 gap-0">
+                    <DialogHeader className="sr-only">
+                      <DialogTitle>Station Navigation: {pump.name}</DialogTitle>
+                      <DialogDescription>Live GPS coordinates and map for reaching {pump.name}.</DialogDescription>
+                    </DialogHeader>
                     <div className="h-[400px] w-full relative">
                       <MapComponent focusLocation={pump.name} />
                       <div className="absolute top-4 left-4 z-20">

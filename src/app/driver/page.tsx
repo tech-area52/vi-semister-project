@@ -209,6 +209,10 @@ export default function DriverDashboard() {
                       </div>
                     </DialogTrigger>
                     <DialogContent className="bg-card border-border sm:max-w-2xl overflow-hidden p-0 gap-0">
+                      <DialogHeader className="sr-only">
+                        <DialogTitle>Active Mission Route Detail</DialogTitle>
+                        <DialogDescription>Interactive map and navigation for current assignment.</DialogDescription>
+                      </DialogHeader>
                       <div className="h-[400px] w-full relative">
                         <MapComponent focusLocation={activeAssignment.destination} />
                         <div className="absolute top-4 left-4 z-20">
@@ -438,6 +442,10 @@ export default function DriverDashboard() {
                        </TableRow>
                      </DialogTrigger>
                      <DialogContent className="bg-card border-border sm:max-w-2xl overflow-hidden p-0 gap-0">
+                       <DialogHeader className="sr-only">
+                         <DialogTitle>Mission History Log: {a.id}</DialogTitle>
+                         <DialogDescription>Detailed audit and map for historical assignment {a.id}.</DialogDescription>
+                       </DialogHeader>
                        <div className="h-[300px] w-full relative">
                          <MapComponent focusLocation={a.destination} />
                          <div className="absolute top-4 left-4 z-20">

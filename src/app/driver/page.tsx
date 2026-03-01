@@ -43,7 +43,7 @@ export default function DriverDashboard() {
     const allSalaries = db.salaries.getAll();
     const allPumps = db.petrolPumps.getAll();
 
-    // The sessionId cookie stores the userId
+    // Find the driver linked to the current user session ID
     const driver = allDrivers.find(d => d.userId === sessionId);
     
     if (driver) {
@@ -86,22 +86,9 @@ export default function DriverDashboard() {
 
   const handleToggleDuty = (checked: boolean) => {
     const sessionId = getCookie('fleetflow_session_id');
-    if (!sessionId) return;
+    if (!sessionId || !currentDriver) return;
 
-    // Direct lookup from DB to ensure we have the absolute latest record
-    const latestDrivers = db.drivers.getAll();
-    const driverToUpdate = latestDrivers.find(d => d.userId === sessionId);
-
-    if (!driverToUpdate) {
-      toast({ 
-        variant: "destructive", 
-        title: "Session Error", 
-        description: "Driver profile not found. Please re-select your profile on the landing page." 
-      });
-      return;
-    }
-
-    if (driverToUpdate.status === 'IN_TRANSIT') {
+    if (currentDriver.status === 'IN_TRANSIT') {
       toast({ 
         variant: "destructive", 
         title: "Action Restricted", 
@@ -111,12 +98,15 @@ export default function DriverDashboard() {
     }
 
     const newStatus = checked ? 'ACTIVE' : 'OFF_DUTY';
-    db.drivers.update(driverToUpdate.id, { status: newStatus });
+    db.drivers.update(currentDriver.id, { status: newStatus });
     
     toast({ 
       title: checked ? "Duty Started" : "Duty Ended", 
       description: checked ? "You are now available for dispatch." : "You are now Off Duty." 
     });
+    
+    // Force a sync to update the UI immediately
+    syncData();
   };
 
   if (!mounted || isSyncing) {
@@ -136,6 +126,7 @@ export default function DriverDashboard() {
 
   return (
     <div className="space-y-6">
+      {/* Header with Duty Toggle */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-3xl font-bold font-headline tracking-tight text-white">Driver Hub</h2>
@@ -143,15 +134,24 @@ export default function DriverDashboard() {
             {currentDriver ? `Welcome, ${currentDriver.name}` : "Accessing Hub..."}
           </p>
         </div>
-        {activeAssignment && (
-          <div className="flex items-center gap-2 px-4 py-2 rounded-lg bg-primary/10 border border-primary/20">
-            <div className="size-2 rounded-full bg-primary animate-pulse" />
-            <span className="text-sm font-bold text-primary uppercase tracking-wider">Mission Active</span>
+        <div className="flex items-center gap-4 px-4 py-2 rounded-xl bg-card/60 border border-border">
+          <div className="flex flex-col items-end">
+             <span className={`text-[10px] font-black uppercase tracking-[0.2em] ${isOnDuty ? 'text-emerald-500' : 'text-muted-foreground'}`}>
+               {isOnDuty ? 'On Duty' : 'Off Duty'}
+             </span>
+             <span className="text-[9px] text-muted-foreground italic">Ready for work?</span>
           </div>
-        )}
+          <Switch 
+            checked={isOnDuty} 
+            onCheckedChange={handleToggleDuty} 
+            disabled={currentDriver?.status === 'IN_TRANSIT'}
+            className="data-[state=checked]:bg-emerald-500"
+          />
+        </div>
       </div>
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {/* Step 1: Assignment details - visible only when ON DUTY */}
         <Card className="lg:col-span-2 border-primary/20 bg-card/40 backdrop-blur shadow-2xl relative overflow-hidden group">
           <div className="absolute top-0 right-0 p-8 opacity-5 group-hover:opacity-10 transition-opacity">
             <Navigation className="size-48 rotate-12" />
@@ -159,25 +159,29 @@ export default function DriverDashboard() {
           <CardHeader>
             <div className="flex items-center justify-between relative z-10">
               <CardTitle className="flex items-center gap-2 font-headline text-xl text-white">
-                <Truck className="h-6 w-6 text-primary" /> Active Work Assignment
+                <Truck className="h-6 w-6 text-primary" /> Current Work Mission
               </CardTitle>
-              <Badge variant="outline" className={`${isOnDuty ? 'bg-primary/20 text-primary border-primary/30' : 'bg-muted text-muted-foreground border-border'} uppercase text-[10px] font-black`}>
-                {currentDriver?.status || 'OFF_DUTY'}
-              </Badge>
+              {isOnDuty && (
+                <Badge variant="outline" className="bg-primary/20 text-primary border-primary/30 uppercase text-[10px] font-black">
+                  {currentDriver?.status || 'ACTIVE'}
+                </Badge>
+              )}
             </div>
-            <CardDescription className="relative z-10">Live details of your assigned fleet mission.</CardDescription>
+            <CardDescription className="relative z-10">Step-by-step route and vehicle tracking.</CardDescription>
           </CardHeader>
           <CardContent className="relative z-10">
             {!isOnDuty ? (
-              <div className="py-16 text-center">
-                 <div className="inline-flex size-16 items-center justify-center rounded-full bg-destructive/10 mb-4">
-                   <PowerOff className="size-8 text-destructive" />
+              <div className="py-20 text-center space-y-4">
+                 <div className="inline-flex size-20 items-center justify-center rounded-full bg-muted/20 border border-border mb-2">
+                   <PowerOff className="size-10 text-muted-foreground" />
                  </div>
-                 <h3 className="text-lg font-bold text-white">Currently Off Duty</h3>
-                 <p className="text-sm text-muted-foreground max-w-xs mx-auto mt-2">Toggle your duty status to 'ON' in your profile card to become available for tasks.</p>
+                 <h3 className="text-xl font-bold text-white">System Offline</h3>
+                 <p className="text-sm text-muted-foreground max-w-xs mx-auto">
+                    Please toggle your <b>Duty Status</b> to "On Duty" at the top right to view assigned missions and professional credentials.
+                 </p>
               </div>
             ) : activeAssignment ? (
-              <div className="space-y-8">
+              <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="p-4 rounded-xl border border-border bg-background/50 hover:border-primary/50 transition-colors">
                     <p className="text-[10px] uppercase font-black text-muted-foreground mb-2 flex items-center gap-1">
@@ -228,17 +232,17 @@ export default function DriverDashboard() {
                 <div className="flex flex-col sm:flex-row gap-3 pt-4">
                   {activeAssignment.status === 'PENDING' && (
                     <Button 
-                      className="flex-1 bg-primary hover:bg-primary/90 font-bold" 
+                      className="flex-1 bg-primary hover:bg-primary/90 font-bold h-12" 
                       onClick={() => handleUpdateStatus('IN_TRANSIT')}
                     >
-                      <Play className="mr-2 h-4 w-4" /> Start Mission
+                      <Play className="mr-2 h-4 w-4" /> Initialize Route
                     </Button>
                   )}
                   {activeAssignment.status === 'IN_TRANSIT' && (
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
-                        <Button className="flex-1 bg-emerald-600 hover:bg-emerald-700 font-bold">
-                          <CheckCircle2 className="mr-2 h-4 w-4" /> Log Arrival
+                        <Button className="flex-1 bg-emerald-600 hover:bg-emerald-700 font-bold h-12">
+                          <CheckCircle2 className="mr-2 h-4 w-4" /> Log Destination Arrival
                         </Button>
                       </AlertDialogTrigger>
                       <AlertDialogContent>
@@ -258,76 +262,82 @@ export default function DriverDashboard() {
                 </div>
               </div>
             ) : (
-              <div className="py-16 text-center">
-                <div className="inline-flex size-16 items-center justify-center rounded-full bg-muted mb-4">
-                  <Truck className="size-8 text-muted-foreground" />
+              <div className="py-20 text-center space-y-4">
+                <div className="inline-flex size-20 items-center justify-center rounded-full bg-primary/10 mb-2">
+                  <Truck className="size-10 text-primary" />
                 </div>
-                <h3 className="text-lg font-bold text-white">Standby for Dispatch</h3>
-                <p className="text-sm text-muted-foreground mt-2">You are currently on-duty. New assignments will appear here automatically.</p>
+                <h3 className="text-xl font-bold text-white">Standby for Dispatch</h3>
+                <p className="text-sm text-muted-foreground max-w-xs mx-auto">
+                   You are currently on-duty and listed as <b>Available</b>. New missions assigned by Administrators will appear here instantly.
+                </p>
               </div>
             )}
           </CardContent>
         </Card>
 
+        {/* Step 2: Driver details - visible only when ON DUTY */}
         <div className="space-y-6">
           <Card className="border-border bg-card/40 backdrop-blur shadow-lg">
             <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-xs font-black uppercase tracking-[0.2em] flex items-center gap-2 text-primary">
-                  <UserIcon className="size-4" /> Personal Profile
-                </CardTitle>
-                <div className="flex items-center gap-2">
-                  <span className={`text-[10px] font-bold uppercase tracking-widest ${isOnDuty ? 'text-emerald-500' : 'text-muted-foreground'}`}>
-                    {isOnDuty ? 'ON DUTY' : 'OFF DUTY'}
-                  </span>
-                  <Switch 
-                    checked={isOnDuty} 
-                    onCheckedChange={handleToggleDuty} 
-                    disabled={currentDriver?.status === 'IN_TRANSIT'}
-                  />
-                </div>
-              </div>
+              <CardTitle className="text-xs font-black uppercase tracking-[0.2em] flex items-center gap-2 text-primary">
+                <UserIcon className="size-4" /> Professional Profile
+              </CardTitle>
+              <CardDescription className="text-[10px] uppercase font-bold text-muted-foreground">Admin Verified Credentials</CardDescription>
             </CardHeader>
             <CardContent className="space-y-5 pt-2">
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold text-muted-foreground uppercase">Employee ID</span>
-                  <span className="text-xs font-mono font-bold bg-primary/10 text-primary px-2 py-0.5 rounded border border-primary/20">{currentDriver?.id || 'SF-XXXX'}</span>
+              {!isOnDuty ? (
+                <div className="py-8 text-center text-muted-foreground space-y-2">
+                   <ShieldCheck className="size-8 mx-auto opacity-20" />
+                   <p className="text-[10px] uppercase font-black">Go On Duty to Unlock Profile</p>
                 </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold text-muted-foreground uppercase">License No.</span>
-                  <span className="text-xs font-mono font-bold text-white bg-muted px-2 py-0.5 rounded border border-border">{currentDriver?.licenseNumber || 'N/A'}</span>
+              ) : (
+                <div className="space-y-4 animate-in fade-in duration-500">
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-bold text-muted-foreground uppercase">Employee ID</span>
+                      <span className="text-xs font-mono font-bold bg-primary/10 text-primary px-2 py-0.5 rounded border border-primary/20">
+                        {currentDriver?.id || 'SF-XXXX'}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-bold text-muted-foreground uppercase">License No.</span>
+                      <span className="text-xs font-mono font-bold text-white bg-muted px-2 py-0.5 rounded border border-border">
+                        {currentDriver?.licenseNumber || 'PENDING'}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-bold text-muted-foreground uppercase">Contact Info</span>
+                      <span className="text-xs font-bold flex items-center gap-1.5 text-white">
+                        <Phone className="size-3 text-primary" /> {currentDriver?.contactNumber || 'NOT SET'}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] font-bold text-muted-foreground uppercase">Hire Date</span>
+                      <span className="text-xs font-bold flex items-center gap-1.5 text-white">
+                        <Calendar className="size-3 text-primary" /> {currentDriver?.hireDate || 'N/A'}
+                      </span>
+                    </div>
+                  </div>
+                  
+                  <div className="pt-2">
+                    <div className="flex items-center gap-2 p-3 rounded-lg bg-emerald-500/5 border border-emerald-500/10">
+                       <ShieldCheck className="size-4 text-emerald-500" />
+                       <div className="flex-1">
+                          <p className="text-[10px] font-bold text-emerald-500 uppercase tracking-widest leading-none">Status: Secured</p>
+                          <p className="text-[9px] text-muted-foreground italic mt-1">Verified by Smart Fleet Management.</p>
+                       </div>
+                    </div>
+                  </div>
                 </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold text-muted-foreground uppercase">Contact Info</span>
-                  <span className="text-xs font-bold flex items-center gap-1.5 text-white">
-                    <Phone className="size-3 text-primary" /> {currentDriver?.contactNumber || 'Not Set'}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold text-muted-foreground uppercase">Hire Date</span>
-                  <span className="text-xs font-bold flex items-center gap-1.5 text-white">
-                    <Calendar className="size-3 text-primary" /> {currentDriver?.hireDate || 'N/A'}
-                  </span>
-                </div>
-              </div>
-              
-              <div className="pt-2">
-                <div className="flex items-center gap-2 p-3 rounded-lg bg-emerald-500/5 border border-emerald-500/10">
-                   <ShieldCheck className="size-4 text-emerald-500" />
-                   <div className="flex-1">
-                      <p className="text-[10px] font-bold text-emerald-500 uppercase tracking-widest">System Verified</p>
-                      <p className="text-[9px] text-muted-foreground italic leading-none">Your credentials are managed by Smart Fleet Admin.</p>
-                   </div>
-                </div>
-              </div>
+              )}
             </CardContent>
           </Card>
 
+          {/* Fuel Network Card */}
           <Card className="border-border bg-card/40 backdrop-blur shadow-lg">
             <CardHeader className="pb-3">
               <CardTitle className="text-xs font-black uppercase tracking-[0.2em] flex items-center gap-2 text-accent">
-                <Fuel className="size-4" /> Fuel Network
+                <Fuel className="size-4" /> Fleet Fuel Network
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
@@ -352,15 +362,15 @@ export default function DriverDashboard() {
           </Card>
         </div>
 
+        {/* History and Payroll - Bottom Section */}
         <Card className="lg:col-span-3 border-border bg-card/40 backdrop-blur shadow-lg">
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
               <CardTitle className="text-lg font-headline flex items-center gap-2 text-white">
-                <History className="size-5 text-primary" /> Mission Logs
+                <History className="size-5 text-primary" /> Mission History
               </CardTitle>
-              <CardDescription>Full history of your assigned fleet operations.</CardDescription>
+              <CardDescription>Comprehensive audit trail of your completed fleet operations.</CardDescription>
             </div>
-            <Badge className="bg-primary/10 text-primary border-primary/20">Verified Logs</Badge>
           </CardHeader>
           <CardContent>
              <Table>
@@ -369,7 +379,7 @@ export default function DriverDashboard() {
                    <TableHead className="text-[10px] font-black uppercase tracking-widest">Route Path</TableHead>
                    <TableHead className="text-[10px] font-black uppercase tracking-widest">Vehicle</TableHead>
                    <TableHead className="text-[10px] font-black uppercase tracking-widest">Date</TableHead>
-                   <TableHead className="text-right text-[10px] font-black uppercase tracking-widest">Status</TableHead>
+                   <TableHead className="text-right text-[10px] font-black uppercase tracking-widest">Final Status</TableHead>
                  </TableRow>
                </TableHeader>
                <TableBody>
@@ -393,7 +403,7 @@ export default function DriverDashboard() {
                  ))}
                  {assignmentHistory.length === 0 && (
                     <TableRow>
-                      <TableCell colSpan={4} className="text-center py-8 text-muted-foreground italic">No historical missions found.</TableCell>
+                      <TableCell colSpan={4} className="text-center py-12 text-muted-foreground italic">No historical missions logged.</TableCell>
                     </TableRow>
                  )}
                </TableBody>
@@ -405,20 +415,20 @@ export default function DriverDashboard() {
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
               <CardTitle className="text-lg font-headline flex items-center gap-2 text-white">
-                <DollarSign className="size-5 text-emerald-500" /> Payroll Archive
+                <DollarSign className="size-5 text-emerald-500" /> Professional Earnings
               </CardTitle>
-              <CardDescription>Breakdown of earnings and performance incentives.</CardDescription>
+              <CardDescription>Detailed breakdown of monthly payouts and performance bonuses.</CardDescription>
             </div>
-            <Badge className="bg-emerald-500/10 text-emerald-500 border-emerald-500/20">Payment Verified</Badge>
+            <Badge className="bg-emerald-500/10 text-emerald-500 border-emerald-500/20">Verified statements</Badge>
           </CardHeader>
           <CardContent>
             <Table>
               <TableHeader>
                 <TableRow className="border-border hover:bg-transparent">
                   <TableHead className="text-[10px] font-black uppercase tracking-widest">Month</TableHead>
-                  <TableHead className="text-[10px] font-black uppercase tracking-widest">Base</TableHead>
-                  <TableHead className="text-[10px] font-black uppercase tracking-widest">Bonus</TableHead>
-                  <TableHead className="text-right text-[10px] font-black uppercase tracking-widest">Net Payout</TableHead>
+                  <TableHead className="text-[10px] font-black uppercase tracking-widest">Base Salary</TableHead>
+                  <TableHead className="text-[10px] font-black uppercase tracking-widest">Incentives</TableHead>
+                  <TableHead className="text-right text-[10px] font-black uppercase tracking-widest">Net Total</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -439,7 +449,7 @@ export default function DriverDashboard() {
                 {mySalaries.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={4} className="text-center py-12 text-muted-foreground italic">
-                      No payroll statements found.
+                      No payroll records found for this personnel ID.
                     </TableCell>
                   </TableRow>
                 )}

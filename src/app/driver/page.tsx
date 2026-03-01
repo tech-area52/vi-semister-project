@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { db, Driver, Truck as TruckType, Assignment, PetrolPump, Salary, subscribeToUpdates } from '@/lib/mock-db';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Truck, MapPin, Fuel, DollarSign, Route, Clock, Navigation, Zap, Calendar, CheckCircle2, Play, User as UserIcon, Phone, Hash, ArrowRight } from "lucide-react";
+import { Truck, MapPin, Fuel, DollarSign, Route, Clock, Navigation, Zap, Calendar, CheckCircle2, Play, User as UserIcon, Phone, Hash, ArrowRight, History } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
@@ -22,7 +22,6 @@ export default function DriverDashboard() {
   const { toast } = useToast();
 
   const syncData = () => {
-    // Get session ID from cookie
     const cookies = document.cookie.split('; ');
     const sessionCookie = cookies.find(row => row.startsWith('fleetflow_session_id='));
     const sessionId = sessionCookie ? sessionCookie.split('=')[1] : null;
@@ -35,7 +34,6 @@ export default function DriverDashboard() {
     const allSalaries = db.salaries.getAll();
     const allPumps = db.petrolPumps.getAll();
 
-    // Find the driver record linked to this session user ID
     const driver = allDrivers.find(d => d.userId === sessionId);
     
     setCurrentDriver(driver || null);
@@ -49,7 +47,6 @@ export default function DriverDashboard() {
   useEffect(() => {
     setMounted(true);
     syncData();
-    // Subscribe to both local and cross-tab storage changes
     const unsubscribe = subscribeToUpdates(syncData);
     return () => unsubscribe();
   }, []);
@@ -57,6 +54,7 @@ export default function DriverDashboard() {
   if (!mounted) return null;
 
   const activeAssignment = assignments.find(a => a.driverId === currentDriver?.id && a.status !== 'COMPLETED');
+  const assignmentHistory = assignments.filter(a => a.driverId === currentDriver?.id).sort((a, b) => b.startTime.localeCompare(a.startTime));
   const assignedTruck = trucks.find(t => t.id === activeAssignment?.truckId);
   const mySalaries = salaries.filter(s => s.driverId === currentDriver?.id).sort((a, b) => b.month.localeCompare(a.month));
   const nearbyPumps = pumps.slice(0, 3);
@@ -106,13 +104,13 @@ export default function DriverDashboard() {
           <CardHeader>
             <div className="flex items-center justify-between relative z-10">
               <CardTitle className="flex items-center gap-2 font-headline text-xl">
-                <Truck className="h-6 w-6 text-primary" /> Current Assignment
+                <Truck className="h-6 w-6 text-primary" /> Active Work Assignment
               </CardTitle>
               <Badge variant="outline" className="bg-primary/20 text-primary border-primary/30 uppercase text-[10px] font-black">
                 {activeAssignment?.status || 'Off Duty'}
               </Badge>
             </div>
-            <CardDescription className="relative z-10">Real-time mission tracking and dispatch controls.</CardDescription>
+            <CardDescription className="relative z-10">Full details of your currently assigned fleet mission.</CardDescription>
           </CardHeader>
           <CardContent className="relative z-10">
             {activeAssignment ? (
@@ -123,16 +121,23 @@ export default function DriverDashboard() {
                       <Zap className="size-3" /> Vehicle Information
                     </p>
                     <p className="text-lg font-bold tracking-tight">{assignedTruck?.plateNumber || 'ID: ' + activeAssignment.truckId}</p>
-                    <p className="text-xs text-muted-foreground">{assignedTruck?.model || 'Commercial Carrier'} • {assignedTruck?.capacity || '--'} Tons</p>
+                    <p className="text-xs text-muted-foreground">
+                      {assignedTruck?.model || 'Commercial Carrier'} • {assignedTruck?.capacity || '--'} Tons
+                    </p>
                   </div>
                   <div className="p-4 rounded-xl border border-border bg-background/50 hover:border-accent/50 transition-colors">
                     <p className="text-[10px] uppercase font-black text-muted-foreground mb-2 flex items-center gap-1">
                       <MapPin className="size-3" /> Mission Route
                     </p>
-                    <div className="flex items-center gap-2">
-                       <span className="text-xs font-medium text-muted-foreground">{activeAssignment.origin}</span>
-                       <ArrowRight className="size-3 text-accent" />
-                       <span className="text-lg font-bold tracking-tight text-accent">{activeAssignment.destination}</span>
+                    <div className="flex flex-col gap-1">
+                       <div className="flex items-center gap-2">
+                         <span className="text-[10px] font-bold text-muted-foreground uppercase">From:</span>
+                         <span className="text-xs font-bold text-white">{activeAssignment.origin}</span>
+                       </div>
+                       <div className="flex items-center gap-2">
+                         <span className="text-[10px] font-bold text-muted-foreground uppercase">To:</span>
+                         <span className="text-sm font-bold text-accent">{activeAssignment.destination}</span>
+                       </div>
                     </div>
                   </div>
                 </div>
@@ -140,7 +145,7 @@ export default function DriverDashboard() {
                 <div className="space-y-3">
                   <div className="flex justify-between text-sm font-bold">
                     <span className="flex items-center gap-2">
-                      <Route className="size-4 text-primary" /> Route Progress
+                      <Route className="size-4 text-primary" /> Progress Indicator
                     </span>
                     <span className="text-primary tracking-tighter">
                       {activeAssignment.status === 'PENDING' ? '5%' : activeAssignment.status === 'IN_TRANSIT' ? '45%' : '100%'}
@@ -149,10 +154,10 @@ export default function DriverDashboard() {
                   <Progress value={activeAssignment.status === 'PENDING' ? 5 : activeAssignment.status === 'IN_TRANSIT' ? 45 : 100} className="h-3 bg-muted shadow-inner" />
                   <div className="flex justify-between text-[10px] text-muted-foreground font-bold uppercase tracking-widest pt-1">
                     <span className="flex items-center gap-1">
-                      <Clock className="size-3" /> Start: {new Date(activeAssignment.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      <Clock className="size-3" /> Start: {new Date(activeAssignment.startTime).toLocaleString()}
                     </span>
                     <span className="flex items-center gap-1">
-                      <Calendar className="size-3" /> ETA: {new Date(activeAssignment.expectedEndTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      <Calendar className="size-3" /> ETA: {new Date(activeAssignment.expectedEndTime).toLocaleString()}
                     </span>
                   </div>
                 </div>
@@ -195,7 +200,7 @@ export default function DriverDashboard() {
                   <Truck className="size-8 text-muted-foreground" />
                 </div>
                 <h3 className="text-lg font-bold">Waiting for Dispatch</h3>
-                <p className="text-sm text-muted-foreground">You are currently off-duty. Please standby for new mission alerts.</p>
+                <p className="text-sm text-muted-foreground">You are currently off-duty. Please standby for new work assignments.</p>
               </div>
             )}
           </CardContent>
@@ -205,7 +210,7 @@ export default function DriverDashboard() {
           <Card className="border-border bg-card/40 backdrop-blur shadow-lg">
             <CardHeader className="pb-3">
               <CardTitle className="text-xs font-black uppercase tracking-[0.2em] flex items-center gap-2 text-primary">
-                <UserIcon className="size-4" /> Personal Credentials
+                <UserIcon className="size-4" /> Personal Profile
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -220,16 +225,22 @@ export default function DriverDashboard() {
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-bold text-muted-foreground uppercase">Contact Number</span>
-                  <span className="text-xs font-bold flex items-center gap-1">
+                  <span className="text-xs font-bold flex items-center gap-1 text-white">
                     <Phone className="size-3 text-primary" /> {currentDriver?.contactNumber || 'Not Set'}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-bold text-muted-foreground uppercase">Hire Date</span>
-                  <span className="text-xs font-bold flex items-center gap-1">
+                  <span className="text-xs font-bold flex items-center gap-1 text-white">
                     <Calendar className="size-3 text-primary" /> {currentDriver?.hireDate || 'N/A'}
                   </span>
                 </div>
+                {currentDriver?.salary && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-bold text-muted-foreground uppercase">Base Salary</span>
+                    <span className="text-xs font-bold text-emerald-500">${currentDriver.salary.toLocaleString()}</span>
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -237,7 +248,7 @@ export default function DriverDashboard() {
           <Card className="border-border bg-card/40 backdrop-blur shadow-lg">
             <CardHeader className="pb-3">
               <CardTitle className="text-xs font-black uppercase tracking-[0.2em] flex items-center gap-2 text-accent">
-                <Fuel className="size-4" /> Recommended Stations
+                <Fuel className="size-4" /> Approved Fuel Stations
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
@@ -266,11 +277,60 @@ export default function DriverDashboard() {
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
               <CardTitle className="text-lg font-headline flex items-center gap-2">
+                <History className="size-5 text-primary" /> Mission History
+              </CardTitle>
+              <CardDescription>Archive of all work assignments processed by your personnel account.</CardDescription>
+            </div>
+            <Badge className="bg-primary/10 text-primary border-primary/20">Verified History</Badge>
+          </CardHeader>
+          <CardContent>
+             <Table>
+               <TableHeader>
+                 <TableRow className="border-border hover:bg-transparent">
+                   <TableHead className="text-[10px] font-black uppercase tracking-widest">Route (Origin ➔ Dest)</TableHead>
+                   <TableHead className="text-[10px] font-black uppercase tracking-widest">Truck ID</TableHead>
+                   <TableHead className="text-[10px] font-black uppercase tracking-widest">Date</TableHead>
+                   <TableHead className="text-right text-[10px] font-black uppercase tracking-widest">Status</TableHead>
+                 </TableRow>
+               </TableHeader>
+               <TableBody>
+                 {assignmentHistory.map((a) => (
+                   <TableRow key={a.id} className="border-border group hover:bg-muted/30">
+                     <TableCell>
+                       <div className="flex items-center gap-2 text-xs font-bold">
+                         <span className="text-muted-foreground">{a.origin}</span>
+                         <ArrowRight className="size-3 text-accent" />
+                         <span className="text-white">{a.destination}</span>
+                       </div>
+                     </TableCell>
+                     <TableCell className="font-mono text-xs text-primary">{a.truckId}</TableCell>
+                     <TableCell className="text-[10px] text-muted-foreground">{new Date(a.startTime).toLocaleDateString()}</TableCell>
+                     <TableCell className="text-right">
+                       <Badge variant="outline" className={`text-[10px] uppercase font-black ${a.status === 'COMPLETED' ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' : 'bg-primary/10 text-primary border-primary/20'}`}>
+                         {a.status}
+                       </Badge>
+                     </TableCell>
+                   </TableRow>
+                 ))}
+                 {assignmentHistory.length === 0 && (
+                    <TableRow>
+                      <TableCell colSpan={4} className="text-center py-8 text-muted-foreground italic">No historical records found.</TableCell>
+                    </TableRow>
+                 )}
+               </TableBody>
+             </Table>
+          </CardContent>
+        </Card>
+
+        <Card className="lg:col-span-3 border-border bg-card/40 backdrop-blur shadow-lg">
+          <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+              <CardTitle className="text-lg font-headline flex items-center gap-2">
                 <DollarSign className="size-5 text-emerald-500" /> Payroll Statements
               </CardTitle>
               <CardDescription>Confidential breakdown of your earnings and performance incentives.</CardDescription>
             </div>
-            <Badge className="bg-emerald-500/10 text-emerald-500 border-emerald-500/20">Verified History</Badge>
+            <Badge className="bg-emerald-500/10 text-emerald-500 border-emerald-500/20">Verified Payments</Badge>
           </CardHeader>
           <CardContent>
             <Table>
@@ -285,7 +345,7 @@ export default function DriverDashboard() {
               <TableBody>
                 {mySalaries.map((s) => (
                   <TableRow key={s.id} className="border-border group hover:bg-muted/30">
-                    <TableCell className="font-bold tracking-tight">{s.month}</TableCell>
+                    <TableCell className="font-bold tracking-tight text-white">{s.month}</TableCell>
                     <TableCell className="text-muted-foreground">${s.baseSalary.toLocaleString()}</TableCell>
                     <TableCell>
                       <span className="text-accent font-bold">+${s.bonus.toLocaleString()}</span>

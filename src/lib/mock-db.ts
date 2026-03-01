@@ -18,6 +18,7 @@ export interface Driver {
   status: 'ACTIVE' | 'IN_TRANSIT' | 'OFF_DUTY';
   companyId: string;
   userId: string;
+  salary?: number;
 }
 
 export interface Truck {
@@ -74,9 +75,6 @@ const save = <T>(key: string, data: T) => {
   }
 };
 
-/**
- * Robust subscription for real-time updates across the app (including cross-tab).
- */
 export const subscribeToUpdates = (callback: () => void) => {
   if (!isClient) return () => {};
   window.addEventListener('fleetflow_db_update', callback);
@@ -98,7 +96,7 @@ export const mockUsers: User[] = [
 
 export const mockDrivers: Driver[] = [
   { 
-    id: 'd-1', 
+    id: 'SF-9981', 
     name: 'John Driver', 
     licenseNumber: 'CDL-998877', 
     contactNumber: '+1 (555) 012-3456',
@@ -123,8 +121,8 @@ export const mockPetrolPumps: PetrolPump[] = [
 ];
 
 export const mockSalaries: Salary[] = [
-  { id: 's-1', driverId: 'd-1', baseSalary: 3500, bonus: 450, month: '2024-01', companyId: 'c-1' },
-  { id: 's-2', driverId: 'd-1', baseSalary: 3500, bonus: 200, month: '2024-02', companyId: 'c-1' }
+  { id: 's-1', driverId: 'SF-9981', baseSalary: 3500, bonus: 450, month: '2024-01', companyId: 'c-1' },
+  { id: 's-2', driverId: 'SF-9981', baseSalary: 3500, bonus: 200, month: '2024-02', companyId: 'c-1' }
 ];
 
 export const db = {

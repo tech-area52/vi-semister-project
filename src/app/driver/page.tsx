@@ -124,7 +124,7 @@ export default function DriverDashboard() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-3xl font-bold font-headline tracking-tight text-white">Driver Portal Hub</h2>
+          <h2 className="text-3xl font-bold font-headline tracking-tight text-white">Smart Fleet Hub</h2>
           <p className="text-muted-foreground font-medium">
             {currentDriver ? `Welcome back, ${currentDriver.name}` : "Accessing Hub..."}
           </p>
@@ -134,7 +134,7 @@ export default function DriverDashboard() {
              <span className={`text-[10px] font-black uppercase tracking-[0.2em] ${isOnDuty ? 'text-emerald-500' : 'text-muted-foreground'}`}>
                {isOnDuty ? 'On Duty' : 'Off Duty'}
              </span>
-             <span className="text-[9px] text-muted-foreground italic">Ready for work?</span>
+             <span className="text-[9px] text-muted-foreground italic leading-none mt-1">Ready for work?</span>
           </div>
           <Switch 
             checked={isOnDuty} 
@@ -169,7 +169,7 @@ export default function DriverDashboard() {
                  <div className="inline-flex size-20 items-center justify-center rounded-full bg-muted/20 border border-border mb-2">
                    <PowerOff className="size-10 text-muted-foreground" />
                  </div>
-                 <h3 className="text-xl font-bold text-white">System Offline</h3>
+                 <h3 className="text-xl font-bold text-white font-headline">System Offline</h3>
                  <p className="text-sm text-muted-foreground max-w-xs mx-auto">
                     Please toggle your <b>Duty Status</b> to "On Duty" at the top right to view assigned missions and professional credentials.
                  </p>
@@ -177,27 +177,27 @@ export default function DriverDashboard() {
             ) : activeAssignment ? (
               <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="p-4 rounded-xl border border-border bg-background/50 hover:border-primary/50 transition-colors">
+                  <div className="p-4 rounded-xl border border-border bg-background/50 hover:border-primary/50 transition-colors min-w-0">
                     <p className="text-[10px] uppercase font-black text-muted-foreground mb-2 flex items-center gap-1">
                       <Zap className="size-3" /> Vehicle Information
                     </p>
-                    <p className="text-lg font-bold tracking-tight text-white">{assignedTruck?.plateNumber || 'ID: ' + activeAssignment.truckId}</p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-lg font-bold tracking-tight text-white truncate">{assignedTruck?.plateNumber || 'ID: ' + activeAssignment.truckId}</p>
+                    <p className="text-xs text-muted-foreground truncate">
                       {assignedTruck?.model || 'Fleet Truck'} • {assignedTruck?.capacity || '--'} Tons
                     </p>
                   </div>
-                  <div className="p-4 rounded-xl border border-border bg-background/50 hover:border-accent/50 transition-colors">
+                  <div className="p-4 rounded-xl border border-border bg-background/50 hover:border-accent/50 transition-colors min-w-0">
                     <p className="text-[10px] uppercase font-black text-muted-foreground mb-2 flex items-center gap-1">
                       <MapPin className="size-3" /> Mission Route
                     </p>
-                    <div className="flex flex-col gap-1">
-                       <div className="flex items-center gap-2">
-                         <span className="text-[10px] font-bold text-muted-foreground uppercase">From:</span>
-                         <span className="text-xs font-bold text-white">{activeAssignment.origin}</span>
+                    <div className="flex flex-col gap-1.5 overflow-hidden">
+                       <div className="flex items-center justify-between gap-3 min-w-0">
+                         <span className="text-[10px] font-bold text-muted-foreground uppercase shrink-0">From</span>
+                         <span className="text-xs font-bold text-white truncate text-right">{activeAssignment.origin}</span>
                        </div>
-                       <div className="flex items-center gap-2">
-                         <span className="text-[10px] font-bold text-muted-foreground uppercase">To:</span>
-                         <span className="text-sm font-bold text-accent">{activeAssignment.destination}</span>
+                       <div className="flex items-center justify-between gap-3 min-w-0">
+                         <span className="text-[10px] font-bold text-muted-foreground uppercase shrink-0">To</span>
+                         <span className="text-sm font-bold text-accent truncate text-right">{activeAssignment.destination}</span>
                        </div>
                     </div>
                   </div>
@@ -213,12 +213,12 @@ export default function DriverDashboard() {
                     </span>
                   </div>
                   <Progress value={activeAssignment.status === 'PENDING' ? 5 : activeAssignment.status === 'IN_TRANSIT' ? 45 : 100} className="h-3 bg-muted" />
-                  <div className="flex justify-between text-[10px] text-muted-foreground font-bold uppercase tracking-widest pt-1">
-                    <span className="flex items-center gap-1">
-                      <Clock className="size-3" /> Started: {new Date(activeAssignment.startTime).toLocaleString()}
+                  <div className="flex justify-between text-[10px] text-muted-foreground font-bold uppercase tracking-widest pt-1 overflow-hidden">
+                    <span className="flex items-center gap-1 truncate mr-2">
+                      <Clock className="size-3 shrink-0" /> Started: {new Date(activeAssignment.startTime).toLocaleDateString()}
                     </span>
-                    <span className="flex items-center gap-1">
-                      <Calendar className="size-3" /> ETA: {new Date(activeAssignment.expectedEndTime).toLocaleString()}
+                    <span className="flex items-center gap-1 truncate">
+                      <Calendar className="size-3 shrink-0" /> ETA: {new Date(activeAssignment.expectedEndTime).toLocaleDateString()}
                     </span>
                   </div>
                 </div>
@@ -239,16 +239,16 @@ export default function DriverDashboard() {
                           <CheckCircle2 className="mr-2 h-4 w-4" /> Log Destination Arrival
                         </Button>
                       </AlertDialogTrigger>
-                      <AlertDialogContent>
+                      <AlertDialogContent className="bg-card border-border">
                         <AlertDialogHeader>
-                          <AlertDialogTitle>Confirm Destination Arrival?</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            This will mark the assignment as complete and notify Dispatch.
+                          <AlertDialogTitle className="text-white font-headline">Confirm Destination Arrival?</AlertDialogTitle>
+                          <AlertDialogDescription className="text-muted-foreground">
+                            This will mark the assignment as complete and notify Dispatch center.
                           </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
-                          <AlertDialogCancel>Cancel</AlertDialogCancel>
-                          <AlertDialogAction onClick={() => handleUpdateStatus('COMPLETED')} className="bg-emerald-600">Confirm</AlertDialogAction>
+                          <AlertDialogCancel className="border-border">Cancel</AlertDialogCancel>
+                          <AlertDialogAction onClick={() => handleUpdateStatus('COMPLETED')} className="bg-emerald-600 hover:bg-emerald-700">Confirm</AlertDialogAction>
                         </AlertDialogFooter>
                       </AlertDialogContent>
                     </AlertDialog>
@@ -260,7 +260,7 @@ export default function DriverDashboard() {
                 <div className="inline-flex size-20 items-center justify-center rounded-full bg-primary/10 mb-2">
                   <Truck className="size-10 text-primary" />
                 </div>
-                <h3 className="text-xl font-bold text-white">Standby for Dispatch</h3>
+                <h3 className="text-xl font-bold text-white font-headline">Standby for Dispatch</h3>
                 <p className="text-sm text-muted-foreground max-w-xs mx-auto">
                    You are currently on-duty and listed as <b>Available</b>. New missions assigned by Administrators will appear here instantly.
                 </p>
@@ -286,38 +286,38 @@ export default function DriverDashboard() {
               ) : (
                 <div className="space-y-4 animate-in fade-in duration-500">
                   <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold text-muted-foreground uppercase">Employee ID</span>
-                      <span className="text-xs font-mono font-bold bg-primary/10 text-primary px-2 py-0.5 rounded border border-primary/20">
+                    <div className="flex items-center justify-between gap-4">
+                      <span className="text-[10px] font-bold text-muted-foreground uppercase shrink-0">Employee ID</span>
+                      <span className="text-xs font-mono font-bold bg-primary/10 text-primary px-2 py-0.5 rounded border border-primary/20 truncate">
                         {currentDriver?.id || 'SF-XXXX'}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold text-muted-foreground uppercase">License No.</span>
-                      <span className="text-xs font-mono font-bold text-white bg-muted px-2 py-0.5 rounded border border-border">
+                    <div className="flex items-center justify-between gap-4">
+                      <span className="text-[10px] font-bold text-muted-foreground uppercase shrink-0">License No.</span>
+                      <span className="text-xs font-mono font-bold text-white bg-muted px-2 py-0.5 rounded border border-border truncate">
                         {currentDriver?.licenseNumber || 'PENDING'}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold text-muted-foreground uppercase">Contact Info</span>
-                      <span className="text-xs font-bold flex items-center gap-1.5 text-white">
-                        <Phone className="size-3 text-primary" /> {currentDriver?.contactNumber || 'NOT SET'}
+                    <div className="flex items-center justify-between gap-4">
+                      <span className="text-[10px] font-bold text-muted-foreground uppercase shrink-0">Contact Info</span>
+                      <span className="text-xs font-bold flex items-center gap-1.5 text-white truncate">
+                        <Phone className="size-3 text-primary shrink-0" /> {currentDriver?.contactNumber || 'NOT SET'}
                       </span>
                     </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold text-muted-foreground uppercase">Hire Date</span>
-                      <span className="text-xs font-bold flex items-center gap-1.5 text-white">
-                        <Calendar className="size-3 text-primary" /> {currentDriver?.hireDate || 'N/A'}
+                    <div className="flex items-center justify-between gap-4">
+                      <span className="text-[10px] font-bold text-muted-foreground uppercase shrink-0">Hire Date</span>
+                      <span className="text-xs font-bold flex items-center gap-1.5 text-white truncate">
+                        <Calendar className="size-3 text-primary shrink-0" /> {currentDriver?.hireDate || 'N/A'}
                       </span>
                     </div>
                   </div>
                   
                   <div className="pt-2">
                     <div className="flex items-center gap-2 p-3 rounded-lg bg-emerald-500/5 border border-emerald-500/10">
-                       <ShieldCheck className="size-4 text-emerald-500" />
-                       <div className="flex-1">
+                       <ShieldCheck className="size-4 text-emerald-500 shrink-0" />
+                       <div className="flex-1 overflow-hidden">
                           <p className="text-[10px] font-bold text-emerald-500 uppercase tracking-widest leading-none">Status: Secured</p>
-                          <p className="text-[9px] text-muted-foreground italic mt-1">Verified by Smart Fleet Management.</p>
+                          <p className="text-[9px] text-muted-foreground italic mt-1 truncate">Verified by Smart Fleet Management.</p>
                        </div>
                     </div>
                   </div>
@@ -338,12 +338,12 @@ export default function DriverDashboard() {
                   <p className="p-4 text-xs text-muted-foreground text-center">No stations found.</p>
                 ) : (
                   nearbyPumps.map((pump) => (
-                    <div key={pump.id} className="p-4 hover:bg-accent/5 transition-colors flex justify-between items-center group cursor-pointer">
-                      <div>
-                        <p className="text-sm font-bold text-white group-hover:text-accent transition-colors">{pump.name}</p>
-                        <p className="text-[10px] text-muted-foreground font-medium uppercase">{pump.latitude.toFixed(3)}, {pump.longitude.toFixed(3)}</p>
+                    <div key={pump.id} className="p-4 hover:bg-accent/5 transition-colors flex justify-between items-center group cursor-pointer overflow-hidden">
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-white group-hover:text-accent transition-colors truncate">{pump.name}</p>
+                        <p className="text-[10px] text-muted-foreground font-medium uppercase truncate">{pump.latitude.toFixed(3)}, {pump.longitude.toFixed(3)}</p>
                       </div>
-                      <div className="p-2 rounded-full bg-accent/10 text-accent opacity-0 group-hover:opacity-100 transition-all">
+                      <div className="p-2 rounded-full bg-accent/10 text-accent opacity-0 group-hover:opacity-100 transition-all shrink-0">
                         <Navigation className="size-4" />
                       </div>
                     </div>
@@ -376,17 +376,17 @@ export default function DriverDashboard() {
                <TableBody>
                  {assignmentHistory.map((a) => (
                    <TableRow key={a.id} className="border-border group hover:bg-muted/30">
-                     <TableCell>
-                       <div className="flex items-center gap-2 text-xs font-bold">
-                         <span className="text-muted-foreground">{a.origin}</span>
-                         <ArrowRight className="size-3 text-accent" />
-                         <span className="text-white">{a.destination}</span>
+                     <TableCell className="min-w-[120px]">
+                       <div className="flex items-center gap-2 text-xs font-bold overflow-hidden">
+                         <span className="text-muted-foreground truncate">{a.origin}</span>
+                         <ArrowRight className="size-3 text-accent shrink-0" />
+                         <span className="text-white truncate">{a.destination}</span>
                        </div>
                      </TableCell>
                      <TableCell className="font-mono text-xs text-primary">{a.truckId}</TableCell>
-                     <TableCell className="text-[10px] text-muted-foreground">{new Date(a.startTime).toLocaleDateString()}</TableCell>
+                     <TableCell className="text-[10px] text-muted-foreground whitespace-nowrap">{new Date(a.startTime).toLocaleDateString()}</TableCell>
                      <TableCell className="text-right">
-                       <Badge variant="outline" className={`text-[10px] uppercase font-black ${a.status === 'COMPLETED' ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' : 'bg-primary/10 text-primary border-primary/20'}`}>
+                       <Badge variant="outline" className={`text-[10px] uppercase font-black whitespace-nowrap ${a.status === 'COMPLETED' ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' : 'bg-primary/10 text-primary border-primary/20'}`}>
                          {a.status}
                        </Badge>
                      </TableCell>
@@ -410,7 +410,7 @@ export default function DriverDashboard() {
               </CardTitle>
               <CardDescription>Detailed breakdown of monthly payouts and performance bonuses.</CardDescription>
             </div>
-            <Badge className="bg-emerald-500/10 text-emerald-500 border-emerald-500/20">Verified statements</Badge>
+            <Badge className="bg-emerald-500/10 text-emerald-500 border-emerald-500/20 uppercase text-[9px]">Verified statements</Badge>
           </CardHeader>
           <CardContent>
             <Table>

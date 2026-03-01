@@ -5,16 +5,17 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Plus, Search, User as UserIcon, Loader2, Mail, CreditCard, Pencil, Trash2, Phone, Calendar } from "lucide-react";
+import { Plus, Search, User as UserIcon, Loader2, Mail, CreditCard, Pencil, Trash2, Phone, Calendar, Hash } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { useToast } from '@/hooks/use-toast';
-import { db, Driver } from '@/lib/mock-db';
+import { db, Driver, subscribeToUpdates } from '@/lib/mock-db';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export default function DriversManagementPage() {
+  const [mounted, setMounted] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -22,11 +23,15 @@ export default function DriversManagementPage() {
   const [editingDriver, setEditingDriver] = useState<Driver | null>(null);
   const { toast } = useToast();
 
+  const syncData = () => {
+    setDrivers(db.drivers.getAll());
+  };
+
   useEffect(() => {
-    const handleUpdate = () => setDrivers(db.drivers.getAll());
-    handleUpdate();
-    window.addEventListener('fleetflow_db_update', handleUpdate);
-    return () => window.removeEventListener('fleetflow_db_update', handleUpdate);
+    setMounted(true);
+    syncData();
+    const unsubscribe = subscribeToUpdates(syncData);
+    return () => unsubscribe();
   }, []);
 
   async function handleAddDriver(event: React.FormEvent<HTMLFormElement>) {
@@ -41,7 +46,7 @@ export default function DriversManagementPage() {
     const hireDate = formData.get('hireDate') as string;
 
     const userId = 'u-' + Math.random().toString(36).substr(2, 9);
-    const driverId = 'd-' + Math.random().toString(36).substr(2, 9);
+    const driverId = 'SF-' + Math.floor(1000 + Math.random() * 9000); // Unique Personnel ID
 
     db.users.create({
       id: userId,
@@ -62,7 +67,7 @@ export default function DriversManagementPage() {
       userId: userId
     });
 
-    toast({ title: "Driver Added", description: "The driver account has been created successfully." });
+    toast({ title: "Driver Added", description: `Personnel ${driverId} registered successfully.` });
     setIsOpen(false);
     setIsLoading(false);
   }
@@ -91,6 +96,8 @@ export default function DriversManagementPage() {
     db.drivers.delete(id);
     toast({ title: "Driver Deleted" });
   }
+
+  if (!mounted) return null;
 
   return (
     <div className="space-y-6">
@@ -161,7 +168,7 @@ export default function DriversManagementPage() {
       <Card className="border-border bg-card/40">
         <CardHeader className="pb-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <CardTitle className="text-lg font-headline">Active Drivers</CardTitle>
+            <CardTitle className="text-lg font-headline">Active Personnel</CardTitle>
             <div className="relative w-full sm:w-72">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input placeholder="Search drivers..." className="pl-9 bg-background/50 border-border" />
@@ -172,9 +179,9 @@ export default function DriversManagementPage() {
           <Table>
             <TableHeader>
               <TableRow className="border-border">
+                <TableHead>Personnel ID</TableHead>
                 <TableHead>Name</TableHead>
                 <TableHead>License</TableHead>
-                <TableHead>Contact</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
@@ -187,11 +194,11 @@ export default function DriversManagementPage() {
               ) : (
                 drivers.map((driver) => (
                   <TableRow key={driver.id} className="border-border hover:bg-muted/30">
+                    <TableCell className="font-mono text-xs font-bold text-primary">{driver.id}</TableCell>
                     <TableCell className="font-bold">{driver.name}</TableCell>
                     <TableCell className="font-mono text-xs">{driver.licenseNumber}</TableCell>
-                    <TableCell className="text-xs">{driver.contactNumber}</TableCell>
                     <TableCell>
-                      <Badge variant="outline" className="bg-primary/10 text-primary">{driver.status}</Badge>
+                      <Badge variant="outline" className="bg-primary/10 text-primary uppercase text-[10px]">{driver.status}</Badge>
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-2">
@@ -228,7 +235,7 @@ export default function DriversManagementPage() {
       <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
         <DialogContent className="sm:max-w-[425px] bg-card border-border">
           <DialogHeader>
-            <DialogTitle className="font-headline">Edit Driver</DialogTitle>
+            <DialogTitle className="font-headline">Edit Driver: {editingDriver?.id}</DialogTitle>
           </DialogHeader>
           {editingDriver && (
             <form onSubmit={handleEditDriver} className="space-y-4 pt-4">

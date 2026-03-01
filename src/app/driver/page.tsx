@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { db, Driver, Truck as TruckType, Assignment, PetrolPump, Salary, subscribeToUpdates } from '@/lib/mock-db';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Truck, MapPin, Fuel, DollarSign, Route, Clock, Navigation, Zap, Calendar, CheckCircle2, Play, User as UserIcon, Phone } from "lucide-react";
+import { Truck, MapPin, Fuel, DollarSign, Route, Clock, Navigation, Zap, Calendar, CheckCircle2, Play, User as UserIcon, Phone, Hash } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
@@ -87,7 +87,7 @@ export default function DriverDashboard() {
         <div>
           <h2 className="text-3xl font-bold font-headline tracking-tight">Driver Hub</h2>
           <p className="text-muted-foreground">
-            {currentDriver ? `Welcome, ${currentDriver.name}` : "Accessing Hub"} • Professional Workspace
+            {currentDriver ? `Welcome, ${currentDriver.name}` : "Accessing Hub"} • Smart Fleet Management System
           </p>
         </div>
         {activeAssignment && (
@@ -207,6 +207,10 @@ export default function DriverDashboard() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-bold text-muted-foreground uppercase">Employee ID</span>
+                  <span className="text-xs font-mono font-bold bg-primary/10 text-primary px-1.5 py-0.5 rounded">{currentDriver?.id || 'N/A'}</span>
+                </div>
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-bold text-muted-foreground uppercase">License Number</span>
                   <span className="text-xs font-mono font-bold bg-muted px-1.5 py-0.5 rounded">{currentDriver?.licenseNumber || 'N/A'}</span>

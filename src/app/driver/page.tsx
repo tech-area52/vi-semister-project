@@ -11,6 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Button } from "@/components/ui/button";
 import { useToast } from '@/hooks/use-toast';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 
 export default function DriverDashboard() {
@@ -26,7 +27,6 @@ export default function DriverDashboard() {
   const syncData = useCallback(() => {
     if (typeof window === 'undefined') return;
     
-    // Retrieve session from localStorage for better client-side reliability
     const sessionId = localStorage.getItem('fleetflow_current_user_id');
     
     if (!sessionId) {
@@ -40,7 +40,6 @@ export default function DriverDashboard() {
     const allSalaries = db.salaries.getAll();
     const allPumps = db.petrolPumps.getAll();
 
-    // Match by userId (linking the authenticated session to the driver profile)
     const driver = allDrivers.find(d => d.userId === sessionId);
     
     if (driver) {
@@ -186,21 +185,48 @@ export default function DriverDashboard() {
                       {assignedTruck?.model || 'Fleet Truck'} • {assignedTruck?.capacity || '--'} Tons
                     </p>
                   </div>
-                  <div className="p-4 rounded-xl border border-border bg-background/50 hover:border-accent/50 transition-colors min-w-0">
-                    <p className="text-[10px] uppercase font-black text-muted-foreground mb-2 flex items-center gap-1">
-                      <MapPin className="size-3" /> Mission Route
-                    </p>
-                    <div className="flex flex-col gap-1.5 overflow-hidden">
-                       <div className="flex items-center justify-between gap-3 min-w-0">
-                         <span className="text-[10px] font-bold text-muted-foreground uppercase shrink-0">From</span>
-                         <span className="text-xs font-bold text-white truncate text-right">{activeAssignment.origin}</span>
-                       </div>
-                       <div className="flex items-center justify-between gap-3 min-w-0">
-                         <span className="text-[10px] font-bold text-muted-foreground uppercase shrink-0">To</span>
-                         <span className="text-sm font-bold text-accent truncate text-right">{activeAssignment.destination}</span>
-                       </div>
-                    </div>
-                  </div>
+                  
+                  <Dialog>
+                    <DialogTrigger asChild>
+                      <div className="p-4 rounded-xl border border-border bg-background/50 hover:border-accent/50 transition-colors min-w-0 cursor-pointer group/route">
+                        <p className="text-[10px] uppercase font-black text-muted-foreground mb-2 flex items-center gap-1">
+                          <MapPin className="size-3" /> Mission Route
+                        </p>
+                        <div className="flex flex-col gap-1.5 overflow-hidden">
+                           <div className="flex items-center justify-between gap-3 min-w-0">
+                             <span className="text-[10px] font-bold text-muted-foreground uppercase shrink-0">From</span>
+                             <span className="text-xs font-bold text-white truncate text-right">{activeAssignment.origin}</span>
+                           </div>
+                           <div className="flex items-center justify-between gap-3 min-w-0">
+                             <span className="text-[10px] font-bold text-muted-foreground uppercase shrink-0">To</span>
+                             <span className="text-sm font-bold text-accent truncate text-right">{activeAssignment.destination}</span>
+                           </div>
+                        </div>
+                        <div className="mt-2 text-[8px] text-accent font-bold uppercase tracking-widest opacity-0 group-hover/route:opacity-100 transition-opacity">
+                          View Full Route →
+                        </div>
+                      </div>
+                    </DialogTrigger>
+                    <DialogContent className="bg-card border-border sm:max-w-md">
+                      <DialogHeader>
+                        <DialogTitle className="text-white font-headline">Full Mission Route</DialogTitle>
+                        <DialogDescription className="text-muted-foreground">Detailed path for your current assignment.</DialogDescription>
+                      </DialogHeader>
+                      <div className="space-y-6 py-4">
+                        <div className="space-y-1">
+                          <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em]">Origin (Starting Point)</p>
+                          <p className="text-lg font-bold text-white bg-background/50 p-3 rounded-lg border border-border">{activeAssignment.origin}</p>
+                        </div>
+                        <div className="flex justify-center py-2">
+                          <ArrowRight className="size-6 text-primary rotate-90 sm:rotate-0" />
+                        </div>
+                        <div className="space-y-1">
+                          <p className="text-[10px] font-black text-accent uppercase tracking-[0.2em]">Final Destination</p>
+                          <p className="text-xl font-black text-accent bg-accent/5 p-4 rounded-lg border border-accent/20">{activeAssignment.destination}</p>
+                        </div>
+                      </div>
+                    </DialogContent>
+                  </Dialog>
                 </div>
 
                 <div className="space-y-3">

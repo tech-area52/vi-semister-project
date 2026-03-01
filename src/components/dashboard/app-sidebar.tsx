@@ -1,3 +1,4 @@
+
 "use client";
 
 import * as React from "react";
@@ -81,9 +82,9 @@ export function AppSidebar({ user, ...props }: { user: UserPayload } & React.Com
     },
     {
       title: "Fuel Stations",
-      url: "/admin/stations",
+      url: "/driver/stations",
       icon: Fuel,
-      isActive: pathname === "/admin/stations",
+      isActive: pathname === "/driver/stations",
     },
   ];
 

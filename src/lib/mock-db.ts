@@ -83,15 +83,15 @@ const save = <T>(key: string, data: T) => {
 
 export const subscribeToUpdates = (callback: () => void) => {
   if (!isClient) return () => {};
-  window.addEventListener('fleetflow_db_update', callback);
+  const handleUpdate = () => callback();
+  window.addEventListener('fleetflow_db_update', handleUpdate);
   window.addEventListener('storage', (e) => {
     if (e.key?.startsWith('fleetflow_')) {
-      callback();
+      handleUpdate();
     }
   });
   return () => {
-    window.removeEventListener('fleetflow_db_update', callback);
-    window.removeEventListener('storage', callback);
+    window.removeEventListener('fleetflow_db_update', handleUpdate);
   };
 };
 

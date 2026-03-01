@@ -21,7 +21,7 @@ export default async function DriverLayout({ children }: { children: React.React
           <Separator orientation="vertical" className="mr-2 h-4" />
           <div className="flex-1">
             <h1 className="text-sm font-medium font-headline text-muted-foreground uppercase tracking-wider">
-              FleetFlow Driver Portal
+              Driver Portal • Smart Fleet System
             </h1>
           </div>
           <UserNav user={session} />

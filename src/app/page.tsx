@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Truck, ShieldCheck, User as UserIcon, ArrowRight, Gauge, Map, DollarSign, Route as RouteIcon, Users, Loader2 } from "lucide-react";
+import { Truck, ShieldCheck, User as UserIcon, ArrowRight, Loader2, Route as RouteIcon } from "lucide-react";
 import { db, User } from "@/lib/mock-db";
 import { setSessionAction } from "@/app/actions/auth";
 
@@ -46,8 +46,8 @@ export default function LandingPage() {
                <Truck className="size-10" />
             </div>
           </div>
-          <h1 className="text-6xl font-black font-headline tracking-tighter text-white">
-            FleetFlow <span className="text-primary italic">OS</span>
+          <h1 className="text-5xl md:text-6xl font-black font-headline tracking-tighter text-white">
+            Smart Fleet <span className="text-primary italic">Management</span>
           </h1>
           <p className="text-lg text-muted-foreground max-w-xl mx-auto font-medium">
             The intelligent transport network manager. Unified dashboard for administrators and real-time support for drivers.
@@ -134,7 +134,7 @@ export default function LandingPage() {
 
         <div className="text-center pt-8">
           <p className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground opacity-40">
-            INTERNAL ENTERPRISE SYSTEMS • MULTI-USER SESSION ENGINE
+            INTERNAL ENTERPRISE SYSTEMS • SMART FLEET MANAGEMENT SYSTEM
           </p>
         </div>
       </div>

@@ -1,18 +1,13 @@
-
 "use client";
 
 import * as React from "react";
 import {
   Truck,
-  Users,
   LayoutDashboard,
   Map as MapIcon,
   Fuel,
   Wallet,
   Settings,
-  LogOut,
-  Route,
-  Navigation,
   ArrowLeftRight,
 } from "lucide-react";
 
@@ -81,7 +76,7 @@ export function AppSidebar({ user, ...props }: { user: UserPayload } & React.Com
       isActive: pathname === "/driver",
     },
     {
-      title: "Stations",
+      title: "Fuel Stations",
       url: "/admin/stations",
       icon: Fuel,
       isActive: pathname === "/admin/stations",
@@ -96,7 +91,7 @@ export function AppSidebar({ user, ...props }: { user: UserPayload } & React.Com
             <Truck className="size-4" />
           </div>
           <div className="flex flex-col gap-0.5 leading-none group-data-[collapsible=icon]:hidden">
-            <span className="font-bold font-headline text-lg tracking-tight">FleetFlow</span>
+            <span className="font-bold font-headline text-sm tracking-tight">Smart Fleet OS</span>
             <span className="text-[10px] text-muted-foreground uppercase tracking-widest">{user.role} Portal</span>
           </div>
         </div>

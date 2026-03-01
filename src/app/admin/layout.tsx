@@ -16,7 +16,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <Separator orientation="vertical" className="mr-2 h-4" />
           <div className="flex-1">
             <h1 className="text-sm font-medium font-headline text-muted-foreground uppercase tracking-wider">
-              FleetFlow Administration
+              Smart Fleet Management System
             </h1>
           </div>
           <UserNav user={session!} />

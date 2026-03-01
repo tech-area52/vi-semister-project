@@ -3,8 +3,8 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 
 export const metadata: Metadata = {
-  title: 'FleetFlow Manager',
-  description: 'Smart Transport & Fleet Monitoring System',
+  title: 'Smart Fleet Management System',
+  description: 'Advanced real-time logistics and fleet monitoring platform.',
 };
 
 export default function RootLayout({

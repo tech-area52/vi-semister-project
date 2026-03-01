@@ -4,12 +4,14 @@ import { useState, useEffect } from 'react';
 import { db, Driver, Truck as TruckType, Assignment, PetrolPump, Salary, subscribeToUpdates } from '@/lib/mock-db';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Truck, MapPin, Fuel, DollarSign, Route, Clock, Navigation, Zap, Calendar, CheckCircle2, Play, User as UserIcon, Phone, Hash, ArrowRight, History } from "lucide-react";
+import { Truck, MapPin, Fuel, DollarSign, Route, Clock, Navigation, Zap, Calendar, CheckCircle2, Play, User as UserIcon, Phone, Hash, ArrowRight, History, Power, PowerOff } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { useToast } from '@/hooks/use-toast';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 
 export default function DriverDashboard() {
   const [mounted, setMounted] = useState(false);
@@ -65,11 +67,11 @@ export default function DriverDashboard() {
     db.assignments.update(activeAssignment.id, { status });
 
     if (status === 'COMPLETED') {
-      db.drivers.update(currentDriver.id, { status: 'OFF_DUTY' });
+      db.drivers.update(currentDriver.id, { status: 'ACTIVE' });
       if (activeAssignment.truckId) {
         db.trucks.update(activeAssignment.truckId, { status: 'AVAILABLE' });
       }
-      toast({ title: "Mission Completed", description: "Truck and driver status updated to Available." });
+      toast({ title: "Mission Completed", description: "Arrived at destination. Status set to Available (On Duty)." });
     } else {
       db.drivers.update(currentDriver.id, { status: 'IN_TRANSIT' });
       if (activeAssignment.truckId) {
@@ -78,6 +80,27 @@ export default function DriverDashboard() {
       toast({ title: "Route Started", description: "Dispatch notified of your departure." });
     }
   };
+
+  const handleToggleDuty = (checked: boolean) => {
+    if (!currentDriver) return;
+    if (currentDriver.status === 'IN_TRANSIT') {
+      toast({ 
+        variant: "destructive", 
+        title: "Action Restricted", 
+        description: "You cannot go Off Duty while a mission is In Transit." 
+      });
+      return;
+    }
+
+    const newStatus = checked ? 'ACTIVE' : 'OFF_DUTY';
+    db.drivers.update(currentDriver.id, { status: newStatus });
+    toast({ 
+      title: checked ? "Duty Started" : "Duty Ended", 
+      description: checked ? "You are now visible to Dispatch for assignments." : "You are now Off Duty." 
+    });
+  };
+
+  const isOnDuty = currentDriver?.status === 'ACTIVE' || currentDriver?.status === 'IN_TRANSIT';
 
   return (
     <div className="space-y-6">
@@ -106,14 +129,22 @@ export default function DriverDashboard() {
               <CardTitle className="flex items-center gap-2 font-headline text-xl">
                 <Truck className="h-6 w-6 text-primary" /> Active Work Assignment
               </CardTitle>
-              <Badge variant="outline" className="bg-primary/20 text-primary border-primary/30 uppercase text-[10px] font-black">
-                {activeAssignment?.status || 'Off Duty'}
+              <Badge variant="outline" className={`${isOnDuty ? 'bg-primary/20 text-primary border-primary/30' : 'bg-muted text-muted-foreground border-border'} uppercase text-[10px] font-black`}>
+                {currentDriver?.status || 'OFF_DUTY'}
               </Badge>
             </div>
             <CardDescription className="relative z-10">Full details of your currently assigned fleet mission.</CardDescription>
           </CardHeader>
           <CardContent className="relative z-10">
-            {activeAssignment ? (
+            {!isOnDuty ? (
+              <div className="py-16 text-center">
+                 <div className="inline-flex size-16 items-center justify-center rounded-full bg-destructive/10 mb-4">
+                   <PowerOff className="size-8 text-destructive" />
+                 </div>
+                 <h3 className="text-lg font-bold">Currently Off Duty</h3>
+                 <p className="text-sm text-muted-foreground max-w-xs mx-auto">Toggle your duty status to 'ON' in your profile to become available for dispatch assignments.</p>
+              </div>
+            ) : activeAssignment ? (
               <div className="space-y-8">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="p-4 rounded-xl border border-border bg-background/50 hover:border-primary/50 transition-colors">
@@ -182,7 +213,7 @@ export default function DriverDashboard() {
                         <AlertDialogHeader>
                           <AlertDialogTitle>Complete this mission?</AlertDialogTitle>
                           <AlertDialogDescription>
-                            This will notify the Admin that you have arrived at {activeAssignment.destination}. You will be marked as Available for new tasks.
+                            This will notify the Admin that you have arrived at {activeAssignment.destination}. You will remain 'On Duty' but available for new tasks.
                           </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
@@ -200,7 +231,7 @@ export default function DriverDashboard() {
                   <Truck className="size-8 text-muted-foreground" />
                 </div>
                 <h3 className="text-lg font-bold">Waiting for Dispatch</h3>
-                <p className="text-sm text-muted-foreground">You are currently off-duty. Please standby for new work assignments.</p>
+                <p className="text-sm text-muted-foreground">You are currently on-duty. Please standby for new work assignments.</p>
               </div>
             )}
           </CardContent>
@@ -209,9 +240,21 @@ export default function DriverDashboard() {
         <div className="space-y-6">
           <Card className="border-border bg-card/40 backdrop-blur shadow-lg">
             <CardHeader className="pb-3">
-              <CardTitle className="text-xs font-black uppercase tracking-[0.2em] flex items-center gap-2 text-primary">
-                <UserIcon className="size-4" /> Personal Profile
-              </CardTitle>
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-xs font-black uppercase tracking-[0.2em] flex items-center gap-2 text-primary">
+                  <UserIcon className="size-4" /> Personal Profile
+                </CardTitle>
+                <div className="flex items-center gap-2">
+                  <span className={`text-[10px] font-bold uppercase tracking-widest ${isOnDuty ? 'text-emerald-500' : 'text-muted-foreground'}`}>
+                    {isOnDuty ? 'On Duty' : 'Off Duty'}
+                  </span>
+                  <Switch 
+                    checked={isOnDuty} 
+                    onCheckedChange={handleToggleDuty} 
+                    disabled={currentDriver?.status === 'IN_TRANSIT'}
+                  />
+                </div>
+              </div>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-3">
@@ -235,12 +278,6 @@ export default function DriverDashboard() {
                     <Calendar className="size-3 text-primary" /> {currentDriver?.hireDate || 'N/A'}
                   </span>
                 </div>
-                {currentDriver?.salary && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-bold text-muted-foreground uppercase">Base Salary</span>
-                    <span className="text-xs font-bold text-emerald-500">${currentDriver.salary.toLocaleString()}</span>
-                  </div>
-                )}
               </div>
             </CardContent>
           </Card>

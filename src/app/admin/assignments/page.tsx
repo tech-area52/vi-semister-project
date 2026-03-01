@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Plus, Route, Loader2, MapPin, Pencil, Trash2, AlertCircle, ArrowRight } from "lucide-react";
+import { Plus, Route, Loader2, MapPin, Pencil, Trash2, AlertCircle, ArrowRight, UserCheck } from "lucide-react";
 import { db, Assignment, Driver, Truck, subscribeToUpdates } from "@/lib/mock-db";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -39,7 +39,8 @@ export default function AssignmentsPage() {
     return () => unsubscribe();
   }, []);
 
-  const availableDrivers = drivers.filter(d => d.status === 'OFF_DUTY');
+  // ONLY show drivers who have toggled ON DUTY (status: ACTIVE)
+  const availableDrivers = drivers.filter(d => d.status === 'ACTIVE');
   const availableTrucks = trucks.filter(t => t.status === 'AVAILABLE');
 
   async function handleAssign(event: React.FormEvent<HTMLFormElement>) {
@@ -86,7 +87,7 @@ export default function AssignmentsPage() {
     db.assignments.update(editingAssignment.id, { origin, destination, status });
 
     if (status === 'COMPLETED') {
-      db.drivers.update(editingAssignment.driverId, { status: 'OFF_DUTY' });
+      db.drivers.update(editingAssignment.driverId, { status: 'ACTIVE' });
       db.trucks.update(editingAssignment.truckId, { status: 'AVAILABLE' });
     } else {
       db.drivers.update(editingAssignment.driverId, { status: 'IN_TRANSIT' });
@@ -101,7 +102,7 @@ export default function AssignmentsPage() {
 
   async function handleDeleteAssignment(assignment: Assignment) {
     if (assignment.status !== 'COMPLETED') {
-      db.drivers.update(assignment.driverId, { status: 'OFF_DUTY' });
+      db.drivers.update(assignment.driverId, { status: 'ACTIVE' });
       db.trucks.update(assignment.truckId, { status: 'AVAILABLE' });
     }
     db.assignments.delete(assignment.id);
@@ -139,14 +140,14 @@ export default function AssignmentsPage() {
                     </SelectTrigger>
                     <SelectContent>
                       {availableDrivers.map(d => (
-                        <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>
+                        <SelectItem key={d.id} value={d.id}>{d.name} ({d.id})</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 ) : (
-                  <Alert variant="destructive" className="py-2 text-[10px]">
-                    <AlertCircle className="h-3 w-3" />
-                    <AlertDescription>No drivers are currently OFF DUTY.</AlertDescription>
+                  <Alert variant="destructive" className="py-2 text-[10px] bg-destructive/10 border-destructive/20 text-destructive">
+                    <UserCheck className="h-3 w-3" />
+                    <AlertDescription className="font-bold uppercase tracking-wider">No drivers are currently ON DUTY & AVAILABLE.</AlertDescription>
                   </Alert>
                 )}
               </div>

@@ -1,33 +1,36 @@
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { db, Driver, Truck as TruckType, Assignment, PetrolPump, Salary, subscribeToUpdates } from '@/lib/mock-db';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Truck, MapPin, Fuel, DollarSign, Route, Clock, Navigation, Zap, Calendar, CheckCircle2, Play, User as UserIcon, Phone, Hash, ArrowRight, History, Power, PowerOff } from "lucide-react";
+import { Truck, MapPin, Fuel, DollarSign, Route, Clock, Navigation, Zap, Calendar, CheckCircle2, Play, User as UserIcon, Phone, History, PowerOff, ArrowRight } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { useToast } from '@/hooks/use-toast';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
 
 export default function DriverDashboard() {
   const [mounted, setMounted] = useState(false);
-  const [drivers, setDrivers] = useState<Driver[]>([]);
-  const [trucks, setTrucks] = useState<TruckType[]>([]);
+  const [currentDriver, setCurrentDriver] = useState<Driver | null>(null);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
+  const [trucks, setTrucks] = useState<TruckType[]>([]);
   const [salaries, setSalaries] = useState<Salary[]>([]);
   const [pumps, setPumps] = useState<PetrolPump[]>([]);
-  const [currentDriver, setCurrentDriver] = useState<Driver | null>(null);
   const { toast } = useToast();
 
-  const syncData = () => {
-    const cookies = document.cookie.split('; ');
-    const sessionCookie = cookies.find(row => row.startsWith('fleetflow_session_id='));
-    const sessionId = sessionCookie ? sessionCookie.split('=')[1] : null;
+  const getCookie = (name: string) => {
+    if (typeof document === 'undefined') return null;
+    const value = `; ${document.cookie}`;
+    const parts = value.split(`; ${name}=`);
+    if (parts.length === 2) return decodeURIComponent(parts.pop()?.split(';').shift() || '');
+    return null;
+  };
 
+  const syncData = useCallback(() => {
+    const sessionId = getCookie('fleetflow_session_id');
     if (!sessionId) return;
 
     const allDrivers = db.drivers.getAll();
@@ -39,19 +42,18 @@ export default function DriverDashboard() {
     const driver = allDrivers.find(d => d.userId === sessionId);
     
     setCurrentDriver(driver || null);
-    setDrivers(allDrivers);
-    setTrucks(allTrucks);
     setAssignments(allAssignments);
+    setTrucks(allTrucks);
     setSalaries(allSalaries);
     setPumps(allPumps);
-  };
+  }, []);
 
   useEffect(() => {
     setMounted(true);
     syncData();
     const unsubscribe = subscribeToUpdates(syncData);
     return () => unsubscribe();
-  }, []);
+  }, [syncData]);
 
   if (!mounted) return null;
 
@@ -82,7 +84,11 @@ export default function DriverDashboard() {
   };
 
   const handleToggleDuty = (checked: boolean) => {
-    if (!currentDriver) return;
+    if (!currentDriver) {
+      toast({ variant: "destructive", title: "Error", description: "Driver profile not found." });
+      return;
+    }
+
     if (currentDriver.status === 'IN_TRANSIT') {
       toast({ 
         variant: "destructive", 
@@ -94,6 +100,7 @@ export default function DriverDashboard() {
 
     const newStatus = checked ? 'ACTIVE' : 'OFF_DUTY';
     db.drivers.update(currentDriver.id, { status: newStatus });
+    
     toast({ 
       title: checked ? "Duty Started" : "Duty Ended", 
       description: checked ? "You are now visible to Dispatch for assignments." : "You are now Off Duty." 

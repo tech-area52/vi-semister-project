@@ -64,14 +64,20 @@ const isClient = typeof window !== 'undefined';
 
 const load = <T>(key: string, defaultValue: T): T => {
   if (!isClient) return defaultValue;
-  const saved = localStorage.getItem(`fleetflow_${key}`);
-  return saved ? JSON.parse(saved) : defaultValue;
+  try {
+    const saved = localStorage.getItem(`fleetflow_${key}`);
+    return saved ? JSON.parse(saved) : defaultValue;
+  } catch (e) {
+    console.error(`Error loading ${key} from localStorage`, e);
+    return defaultValue;
+  }
 };
 
 const save = <T>(key: string, data: T) => {
   if (isClient) {
     localStorage.setItem(`fleetflow_${key}`, JSON.stringify(data));
-    window.dispatchEvent(new Event('fleetflow_db_update'));
+    // Dispatch a custom event to notify other parts of the app
+    window.dispatchEvent(new CustomEvent('fleetflow_db_update', { detail: { key } }));
   }
 };
 

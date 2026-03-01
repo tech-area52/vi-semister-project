@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { db, Driver, Truck as TruckType, Assignment, PetrolPump, Salary, subscribeToUpdates } from '@/lib/mock-db';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Truck, MapPin, Fuel, DollarSign, Route, Clock, Navigation, Zap, Calendar, CheckCircle2, Play, User as UserIcon, Phone, History, PowerOff, ArrowRight } from "lucide-react";
+import { Truck, MapPin, Fuel, DollarSign, Route, Clock, Navigation, Zap, Calendar, CheckCircle2, Play, User as UserIcon, Phone, History, PowerOff, ArrowRight, ShieldCheck } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
@@ -263,27 +263,37 @@ export default function DriverDashboard() {
                 </div>
               </div>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-5">
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-bold text-muted-foreground uppercase">Employee ID</span>
-                  <span className="text-xs font-mono font-bold bg-primary/10 text-primary px-1.5 py-0.5 rounded">{currentDriver?.id || 'N/A'}</span>
+                  <span className="text-xs font-mono font-bold bg-primary/10 text-primary px-2 py-0.5 rounded border border-primary/20">{currentDriver?.id || 'N/A'}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-bold text-muted-foreground uppercase">License Number</span>
-                  <span className="text-xs font-mono font-bold bg-muted px-1.5 py-0.5 rounded">{currentDriver?.licenseNumber || 'N/A'}</span>
+                  <span className="text-xs font-mono font-bold bg-muted px-2 py-0.5 rounded border border-border">{currentDriver?.licenseNumber || 'N/A'}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-bold text-muted-foreground uppercase">Contact Number</span>
-                  <span className="text-xs font-bold flex items-center gap-1 text-white">
+                  <span className="text-xs font-bold flex items-center gap-1.5 text-white">
                     <Phone className="size-3 text-primary" /> {currentDriver?.contactNumber || 'Not Set'}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-bold text-muted-foreground uppercase">Hire Date</span>
-                  <span className="text-xs font-bold flex items-center gap-1 text-white">
+                  <span className="text-xs font-bold flex items-center gap-1.5 text-white">
                     <Calendar className="size-3 text-primary" /> {currentDriver?.hireDate || 'N/A'}
                   </span>
+                </div>
+              </div>
+              
+              <div className="pt-2">
+                <div className="flex items-center gap-2 p-2.5 rounded-lg bg-emerald-500/5 border border-emerald-500/10">
+                   <ShieldCheck className="size-4 text-emerald-500" />
+                   <div className="flex-1">
+                      <p className="text-[10px] font-bold text-emerald-500 uppercase tracking-widest">Administrator Verified</p>
+                      <p className="text-[9px] text-muted-foreground italic leading-none">Your credentials are managed by System Dispatch.</p>
+                   </div>
                 </div>
               </div>
             </CardContent>

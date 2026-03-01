@@ -30,6 +30,10 @@ import { usePathname } from "next/navigation";
 
 export function AppSidebar({ user, ...props }: { user: UserPayload } & React.ComponentProps<typeof Sidebar>) {
   const pathname = usePathname();
+  
+  // Defensive check for user object
+  if (!user) return null;
+  
   const isAdmin = user.role === 'ADMIN';
 
   const navItems = isAdmin ? [

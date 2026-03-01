@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { db, Driver, Truck as TruckType, Assignment, PetrolPump, Salary, subscribeToUpdates } from '@/lib/mock-db';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Truck, MapPin, Fuel, DollarSign, Route, Clock, Navigation, Zap, Calendar, CheckCircle2, Play, User as UserIcon, Phone, Hash } from "lucide-react";
+import { Truck, MapPin, Fuel, DollarSign, Route, Clock, Navigation, Zap, Calendar, CheckCircle2, Play, User as UserIcon, Phone, Hash, ArrowRight } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
@@ -87,7 +87,7 @@ export default function DriverDashboard() {
         <div>
           <h2 className="text-3xl font-bold font-headline tracking-tight">Driver Hub</h2>
           <p className="text-muted-foreground">
-            {currentDriver ? `Welcome, ${currentDriver.name}` : "Accessing Hub"} • Smart Fleet Management System
+            {currentDriver ? `Welcome, ${currentDriver.name}` : "Accessing Hub"} • Smart Fleet System
           </p>
         </div>
         {activeAssignment && (
@@ -127,10 +127,13 @@ export default function DriverDashboard() {
                   </div>
                   <div className="p-4 rounded-xl border border-border bg-background/50 hover:border-accent/50 transition-colors">
                     <p className="text-[10px] uppercase font-black text-muted-foreground mb-2 flex items-center gap-1">
-                      <MapPin className="size-3" /> Target Destination
+                      <MapPin className="size-3" /> Mission Route
                     </p>
-                    <p className="text-lg font-bold tracking-tight text-accent">{activeAssignment.destination}</p>
-                    <p className="text-xs text-muted-foreground">Priority Route: Optimized</p>
+                    <div className="flex items-center gap-2">
+                       <span className="text-xs font-medium text-muted-foreground">{activeAssignment.origin}</span>
+                       <ArrowRight className="size-3 text-accent" />
+                       <span className="text-lg font-bold tracking-tight text-accent">{activeAssignment.destination}</span>
+                    </div>
                   </div>
                 </div>
 

@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Plus, Route, Loader2, MapPin, Pencil, Trash2, AlertCircle } from "lucide-react";
+import { Plus, Route, Loader2, MapPin, Pencil, Trash2, AlertCircle, ArrowRight } from "lucide-react";
 import { db, Assignment, Driver, Truck, subscribeToUpdates } from "@/lib/mock-db";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -48,6 +48,7 @@ export default function AssignmentsPage() {
     const formData = new FormData(event.currentTarget);
     const driverId = formData.get('driverId') as string;
     const truckId = formData.get('truckId') as string;
+    const origin = formData.get('origin') as string;
     const destination = formData.get('destination') as string;
     const expectedEndTime = formData.get('expectedEndTime') as string;
 
@@ -55,6 +56,7 @@ export default function AssignmentsPage() {
       id: 'a-' + Math.random().toString(36).substr(2, 9),
       driverId,
       truckId,
+      origin,
       destination,
       status: 'PENDING',
       active: true,
@@ -77,10 +79,11 @@ export default function AssignmentsPage() {
     setIsLoading(true);
 
     const formData = new FormData(event.currentTarget);
+    const origin = formData.get('origin') as string;
     const destination = formData.get('destination') as string;
     const status = formData.get('status') as any;
 
-    db.assignments.update(editingAssignment.id, { destination, status });
+    db.assignments.update(editingAssignment.id, { origin, destination, status });
 
     if (status === 'COMPLETED') {
       db.drivers.update(editingAssignment.driverId, { status: 'OFF_DUTY' });
@@ -124,7 +127,7 @@ export default function AssignmentsPage() {
           <DialogContent className="sm:max-w-[425px] bg-card border-border">
             <DialogHeader>
               <DialogTitle className="font-headline">Create Assignment</DialogTitle>
-              <DialogDescription>Assign an available truck and driver to a new destination.</DialogDescription>
+              <DialogDescription>Assign an available truck and driver to a new route.</DialogDescription>
             </DialogHeader>
             <form onSubmit={handleAssign} className="space-y-4 pt-4">
               <div className="space-y-2">
@@ -167,9 +170,15 @@ export default function AssignmentsPage() {
                   </Alert>
                 )}
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="destination">Destination</Label>
-                <Input id="destination" name="destination" placeholder="Chicago, IL" required />
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="origin">Origin</Label>
+                  <Input id="origin" name="origin" placeholder="New York, NY" required />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="destination">Destination</Label>
+                  <Input id="destination" name="destination" placeholder="Chicago, IL" required />
+                </div>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="expectedEndTime">Expected Arrival</Label>
@@ -194,7 +203,7 @@ export default function AssignmentsPage() {
               <TableRow className="border-border">
                 <TableHead>Driver</TableHead>
                 <TableHead>Truck</TableHead>
-                <TableHead>Destination</TableHead>
+                <TableHead>Route (Origin ➔ Dest)</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
@@ -210,9 +219,11 @@ export default function AssignmentsPage() {
                     <TableCell className="font-bold">{drivers.find(d => d.id === a.driverId)?.name || 'Unknown Driver'}</TableCell>
                     <TableCell className="font-mono">{trucks.find(t => t.id === a.truckId)?.plateNumber || 'Unknown Truck'}</TableCell>
                     <TableCell>
-                      <div className="flex items-center gap-1 text-xs">
-                        <MapPin className="size-3 text-accent" />
-                        {a.destination}
+                      <div className="flex items-center gap-2 text-xs">
+                        <MapPin className="size-3 text-muted-foreground" />
+                        <span className="font-medium">{a.origin}</span>
+                        <ArrowRight className="size-3 text-primary" />
+                        <span className="font-bold text-primary">{a.destination}</span>
                       </div>
                     </TableCell>
                     <TableCell>
@@ -257,9 +268,15 @@ export default function AssignmentsPage() {
           </DialogHeader>
           {editingAssignment && (
             <form onSubmit={handleEditAssignment} className="space-y-4 pt-4">
-              <div className="space-y-2">
-                <Label htmlFor="edit-dest">Destination</Label>
-                <Input id="edit-dest" name="destination" defaultValue={editingAssignment.destination} required />
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="edit-origin">Origin</Label>
+                  <Input id="edit-origin" name="origin" defaultValue={editingAssignment.origin} required />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit-dest">Destination</Label>
+                  <Input id="edit-dest" name="destination" defaultValue={editingAssignment.destination} required />
+                </div>
               </div>
               <div className="space-y-2">
                 <Label>Status</Label>

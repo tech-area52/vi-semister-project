@@ -33,6 +33,7 @@ export interface Assignment {
   id: string;
   truckId: string;
   driverId: string;
+  origin: string;
   destination: string;
   status: 'PENDING' | 'IN_TRANSIT' | 'COMPLETED';
   active: boolean;
